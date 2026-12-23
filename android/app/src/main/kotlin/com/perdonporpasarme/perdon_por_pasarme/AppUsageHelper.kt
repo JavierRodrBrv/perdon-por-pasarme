@@ -6,13 +6,22 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
+import java.io.ByteArrayOutputStream
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 object AppUsageHelper {
+
+    private val iconCache = ConcurrentHashMap<String, ByteArray>()
+    private const val ICON_SIZE_PX = 96
 
     private const val EVENT_ACTIVITY_RESUMED = 1 // UsageEvents.Event.ACTIVITY_RESUMED / MOVE_TO_FOREGROUND
     private const val EVENT_ACTIVITY_PAUSED = 2 // UsageEvents.Event.ACTIVITY_PAUSED / MOVE_TO_BACKGROUND
@@ -45,7 +54,7 @@ object AppUsageHelper {
         }
     }
 
-    fun getInstalledLaunchableApps(context: Context): List<Map<String, String>> {
+    fun getInstalledLaunchableApps(context: Context): List<Map<String, Any?>> {
         return try {
             val pm = context.packageManager ?: return emptyList()
             val launcherIntent = Intent(Intent.ACTION_MAIN, null).apply {
@@ -63,7 +72,7 @@ object AppUsageHelper {
 
             val ownPackage = context.packageName
             val seenPackages = HashSet<String>()
-            val apps = ArrayList<Map<String, String>>()
+            val apps = ArrayList<Map<String, Any?>>()
 
             for (resolveInfo in resolveInfos) {
                 val activityInfo = resolveInfo.activityInfo ?: continue
@@ -75,25 +84,71 @@ object AppUsageHelper {
                 } catch (_: Throwable) {
                     pkg
                 }
+                val iconBytes = getOrRenderIcon(pm, pkg) {
+                    resolveInfo.loadIcon(pm)
+                }
                 apps.add(
                     mapOf(
                         "packageName" to pkg,
-                        "appLabel" to label
+                        "appLabel" to label,
+                        "iconBytes" to iconBytes
                     )
                 )
             }
 
             val locale = Locale.getDefault()
             apps.sortWith(
-                compareBy<Map<String, String>>(
-                    { (it["appLabel"] ?: "").lowercase(locale) },
-                    { it["packageName"] ?: "" }
+                compareBy<Map<String, Any?>>(
+                    { (it["appLabel"] as? String ?: "").lowercase(locale) },
+                    { it["packageName"] as? String ?: "" }
                 )
             )
             apps
         } catch (_: Throwable) {
             emptyList()
         }
+    }
+
+    private fun getOrRenderIcon(
+        pm: PackageManager,
+        packageName: String,
+        loader: () -> Drawable
+    ): ByteArray? {
+        iconCache[packageName]?.let { return it }
+        return try {
+            val drawable = try {
+                loader()
+            } catch (_: Throwable) {
+                pm.getApplicationIcon(packageName)
+            }
+            val bitmap = drawableToBitmap(drawable, ICON_SIZE_PX)
+            val stream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 90, stream)
+            val bytes = stream.toByteArray()
+            if (bytes.isNotEmpty()) {
+                iconCache[packageName] = bytes
+                bytes
+            } else {
+                null
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun drawableToBitmap(drawable: Drawable, sizePx: Int): Bitmap {
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            val source = drawable.bitmap
+            if (source.width == sizePx && source.height == sizePx) {
+                return source
+            }
+            return Bitmap.createScaledBitmap(source, sizePx, sizePx, true)
+        }
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        return bitmap
     }
 
     fun getTodayUsageMinutes(context: Context, packageNames: List<String>): Map<String, Int> {

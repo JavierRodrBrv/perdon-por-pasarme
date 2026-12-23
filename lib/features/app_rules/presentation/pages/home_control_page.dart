@@ -207,6 +207,9 @@ final class HomeControlPage extends StatelessWidget {
                               return AppRuleCard(
                                 rule: rule,
                                 now: now,
+                                iconBytes: rulesState.iconForPackage(
+                                  rule.packageName,
+                                ),
                                 onTap: () => _handleRuleTap(context, rule, now),
                               );
                             },

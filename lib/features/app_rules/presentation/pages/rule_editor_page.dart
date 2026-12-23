@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_conta
 import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/bloc/app_rules_bloc.dart';
+import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/app_icon_avatar.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/installed_app_picker_sheet.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 
@@ -110,7 +113,9 @@ final class RuleEditorPage extends StatelessWidget {
                           delegate: SliverChildListDelegate([
                             _AppSelectorCard(
                               appLabel: state.draftAppLabel,
-                              packageName: state.draftPackageName,
+                              iconBytes: state.iconForPackage(
+                                state.draftPackageName,
+                              ),
                               onTap: () async {
                                 final picked =
                                     await InstalledAppPickerSheet.show(context);
@@ -307,12 +312,12 @@ final class RuleEditorPage extends StatelessWidget {
 
 final class _AppSelectorCard extends StatelessWidget {
   final String? appLabel;
-  final String? packageName;
+  final Uint8List? iconBytes;
   final VoidCallback onTap;
 
   const _AppSelectorCard({
     required this.appLabel,
-    required this.packageName,
+    required this.iconBytes,
     required this.onTap,
   });
 
@@ -330,22 +335,28 @@ final class _AppSelectorCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppTokens.space16),
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: palette.subtleFill,
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: palette.hairlineBorder),
-            ),
-            child: SizedBox(
-              width: 44.0,
-              height: 44.0,
-              child: Icon(
-                Icons.apps_rounded,
-                size: AppTokens.iconMd,
-                color: palette.textPrimary,
+          if (hasApp)
+            AppIconAvatar(
+              appLabel: appLabel!,
+              iconBytes: iconBytes,
+            )
+          else
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.subtleFill,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: Border.all(color: palette.hairlineBorder),
+              ),
+              child: SizedBox(
+                width: 44.0,
+                height: 44.0,
+                child: Icon(
+                  Icons.apps_rounded,
+                  size: AppTokens.iconMd,
+                  color: palette.textPrimary,
+                ),
               ),
             ),
-          ),
           const SizedBox(width: AppTokens.space12),
           Expanded(
             child: Column(
@@ -357,13 +368,15 @@ final class _AppSelectorCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: AppTokens.space4 - 2.0),
-                Text(
-                  hasApp ? (packageName ?? '') : l10n.ruleSelectAppHint,
-                  style: textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                if (!hasApp) ...[
+                  const SizedBox(height: AppTokens.space4 - 2.0),
+                  Text(
+                    l10n.ruleSelectAppHint,
+                    style: textTheme.bodyMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),

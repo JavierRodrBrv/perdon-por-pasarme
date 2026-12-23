@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/installed_app.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
@@ -45,6 +47,18 @@ final class AppRulesState extends Equatable {
   bool get hasDraftApp =>
       (draftPackageName?.trim().isNotEmpty ?? false) &&
       (draftAppLabel?.trim().isNotEmpty ?? false);
+
+  Uint8List? iconForPackage(String? packageName) {
+    if (packageName == null || packageName.isEmpty) {
+      return null;
+    }
+    for (final app in installedApps) {
+      if (app.packageName == packageName) {
+        return app.iconBytes;
+      }
+    }
+    return null;
+  }
 
   bool isDraftLockedAt(DateTime now) {
     final until = draftLockedUntil;

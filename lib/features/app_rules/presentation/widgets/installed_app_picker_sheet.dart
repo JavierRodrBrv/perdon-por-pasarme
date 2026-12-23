@@ -5,6 +5,7 @@ import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/installed_app.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/bloc/app_rules_bloc.dart';
+import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/app_icon_avatar.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 
 final class InstalledAppPickerSheet extends StatefulWidget {
@@ -177,9 +178,6 @@ final class _InstalledAppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
-    final initial = app.appLabel.trim().isEmpty
-        ? '?'
-        : app.appLabel.trim().substring(0, 1).toUpperCase();
 
     return Material(
       color: AppColors.transparent,
@@ -199,38 +197,18 @@ final class _InstalledAppTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: palette.glassTop,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    border: Border.all(color: palette.hairlineBorder),
-                  ),
-                  child: SizedBox(
-                    width: 40.0,
-                    height: 40.0,
-                    child: Center(
-                      child: Text(initial, style: textTheme.titleMedium),
-                    ),
-                  ),
+                AppIconAvatar(
+                  appLabel: app.appLabel,
+                  iconBytes: app.iconBytes,
+                  size: 40.0,
                 ),
                 const SizedBox(width: AppTokens.space12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        app.appLabel,
-                        style: textTheme.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        app.packageName,
-                        style: textTheme.labelSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                  child: Text(
+                    app.appLabel,
+                    style: textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Icon(

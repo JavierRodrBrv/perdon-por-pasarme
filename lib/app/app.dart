@@ -40,6 +40,7 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
     _appRulesBloc = sl<AppRulesBloc>()
       ..add(const AppRulesLoaded())
       ..add(const AppRulesSynced())
+      ..add(const AppRulesInstalledAppsRequested())
       ..add(const AppRulesPendingLockoutChecked());
     _apologyRecorderBloc = sl<ApologyRecorderBloc>();
     _apologyGalleryBloc = sl<ApologyGalleryBloc>()

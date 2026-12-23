@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_text_styles.dart';
@@ -5,17 +7,20 @@ import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/monitored_app_rule.dart';
+import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/app_icon_avatar.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 
 final class AppRuleCard extends StatelessWidget {
   final MonitoredAppRule rule;
   final DateTime now;
   final VoidCallback onTap;
+  final Uint8List? iconBytes;
 
   const AppRuleCard({
     required this.rule,
     required this.now,
     required this.onTap,
+    this.iconBytes,
     super.key,
   });
 
@@ -61,8 +66,9 @@ final class AppRuleCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _AppMonogramBadge(
+              AppIconAvatar(
                 appLabel: rule.appLabel,
+                iconBytes: iconBytes,
                 locked: isLocked,
               ),
               const SizedBox(width: AppTokens.space12),
@@ -150,49 +156,5 @@ final class AppRuleCard extends StatelessWidget {
     }
     final minutes = remaining.inMinutes.remainder(60);
     return l10n.cardBlockedHoursOnly(hours, minutes);
-  }
-}
-
-final class _AppMonogramBadge extends StatelessWidget {
-  final String appLabel;
-  final bool locked;
-
-  const _AppMonogramBadge({
-    required this.appLabel,
-    required this.locked,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final initial = appLabel.trim().isEmpty
-        ? '?'
-        : appLabel.trim().substring(0, 1).toUpperCase();
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: locked ? palette.vermilionTint : palette.subtleFill,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(
-          color: locked ? palette.vermilionRec : palette.hairlineBorder,
-        ),
-      ),
-      child: SizedBox(
-        width: 44.0,
-        height: 44.0,
-        child: Center(
-          child: locked
-              ? Icon(
-                  Icons.lock_outline_rounded,
-                  size: AppTokens.iconMd - 2.0,
-                  color: palette.vermilionRec,
-                )
-              : Text(
-                  initial,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-        ),
-      ),
-    );
   }
 }

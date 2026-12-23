@@ -316,7 +316,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('com.instagram.android'), findsOneWidget);
+      expect(find.text('Instagram'), findsOneWidget);
+      expect(find.text('com.instagram.android'), findsNothing);
 
       // Adjust sliders via BLoC-connected widgets
       final minutesSlider = tester.widget<Slider>(find.byType(Slider).first);
