@@ -127,7 +127,7 @@
       "appName": { "type": "String" }
     }
   },
-  "lockoutReplayWarning": "Mira tu vídeo y reflexiona. Si vuelves a intentarlo, se grabará otro vídeo de disculpa.",
+  "lockoutReplayWarning": "Mira tu vídeo y reflexiona hasta que termine este castigo.",
   "lockoutReplayAckAction": "Entendido, acepto mi castigo",
   "galleryTitle": "Mis disculpas",
   "gallerySubtitle": "Registro de recaídas",

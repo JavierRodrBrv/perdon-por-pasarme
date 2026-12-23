@@ -39,9 +39,7 @@ final class LockoutApologyPage extends StatefulWidget {
 final class _LockoutApologyPageState extends State<LockoutApologyPage>
     with SingleTickerProviderStateMixin {
   static const Uuid _uuid = Uuid();
-  static const String _nextModePrefix = 'lockout_next_mode_';
-  static const String _modePlayback = 'playback';
-  static const String _modeRecord = 'record';
+  static const String _recordedUntilPrefix = 'lockout_recorded_until_';
 
   late final AnimationController _pulseController;
   CameraController? _cameraController;
@@ -67,11 +65,11 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     final prefs = sl.isRegistered<SharedPreferences>()
         ? sl<SharedPreferences>()
         : null;
-    final key = '$_nextModePrefix${widget.trigger.packageName}';
-    final nextMode = prefs?.getString(key);
+    final key = '$_recordedUntilPrefix${widget.trigger.packageName}';
+    final recordedUntilMs = prefs?.getInt(key);
+    final currentLockoutMs = widget.trigger.lockedUntil.millisecondsSinceEpoch;
 
-    if (previousRecord != null && nextMode == _modePlayback) {
-      await prefs?.setString(key, _modeRecord);
+    if (previousRecord != null && recordedUntilMs == currentLockoutMs) {
       await _startReplayReflectionMode(previousRecord);
       return;
     }
@@ -212,9 +210,9 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     }
 
     if (sl.isRegistered<SharedPreferences>()) {
-      await sl<SharedPreferences>().setString(
-        '$_nextModePrefix${widget.trigger.packageName}',
-        _modePlayback,
+      await sl<SharedPreferences>().setInt(
+        '$_recordedUntilPrefix${widget.trigger.packageName}',
+        widget.trigger.lockedUntil.millisecondsSinceEpoch,
       );
     }
 

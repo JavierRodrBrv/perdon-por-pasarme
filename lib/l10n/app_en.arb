@@ -50,7 +50,7 @@
   "lockoutCameraUnavailable": "Camera unavailable on this device; logging relapse record.",
   "lockoutReplayBadge": "YOUR LAST APOLOGY",
   "lockoutReplayTitle": "You already apologized for trying to open {appName}.",
-  "lockoutReplayWarning": "Watch your video and reflect. If you try again, another apology video will be recorded.",
+  "lockoutReplayWarning": "Watch your video and reflect until this punishment ends.",
   "lockoutReplayAckAction": "Understood, I accept my lockout",
   "galleryTitle": "My apologies",
   "gallerySubtitle": "Relapse log",

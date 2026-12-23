@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockoutReplayWarning =>
-      'Watch your video and reflect. If you try again, another apology video will be recorded.';
+      'Watch your video and reflect until this punishment ends.';
 
   @override
   String get lockoutReplayAckAction => 'Understood, I accept my lockout';
