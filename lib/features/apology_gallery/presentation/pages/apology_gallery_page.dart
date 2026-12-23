@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perdon_por_pasarme/app/injection.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_text_styles.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
@@ -12,6 +13,7 @@ import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_conta
 import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
 import 'package:perdon_por_pasarme/features/apology_gallery/presentation/bloc/apology_gallery_bloc.dart';
 import 'package:perdon_por_pasarme/features/apology_recorder/domain/entities/apology_video_record.dart';
+import 'package:perdon_por_pasarme/features/permissions/data/datasources/android_platform_bridge_data_source.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 import 'package:video_player/video_player.dart';
 
@@ -383,15 +385,6 @@ final class _ApologyGridCard extends StatelessWidget {
               fontFeatures: AppTextStyles.tabularFeatures,
             ),
           ),
-          const SizedBox(height: AppTokens.space8),
-          StatusPill(
-            label: record.isSynced
-                ? l10n.galleryStatusSynced
-                : l10n.galleryStatusPending,
-            tone: record.isSynced
-                ? StatusPillTone.onTrack
-                : StatusPillTone.neutral,
-          ),
         ],
       ),
     );
@@ -423,6 +416,141 @@ final class _ApologyPlayerSheetState extends State<_ApologyPlayerSheet> {
   VideoPlayerController? _controller;
   bool _hasVideoFile = false;
   bool _loading = true;
+  bool _actionBusy = false;
+
+  Future<void> _showShareOptionsSheet() async {
+    if (_actionBusy || !mounted) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTokens.maxContentWidth,
+              ),
+              child: LiquidGlassContainer(
+                elevated: true,
+                blurSigma: AppTokens.blurSigmaStrong,
+                padding: const EdgeInsets.all(AppTokens.space20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.galleryShareSheetTitle,
+                      style: textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppTokens.space16),
+                    _ShareOptionTile(
+                      icon: Icons.share_rounded,
+                      title: l10n.galleryShareAppsTitle,
+                      subtitle: l10n.galleryShareAppsDesc,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(_shareToApps());
+                      },
+                    ),
+                    const SizedBox(height: AppTokens.space12),
+                    _ShareOptionTile(
+                      icon: Icons.download_rounded,
+                      title: l10n.galleryDownloadDeviceTitle,
+                      subtitle: l10n.galleryDownloadDeviceDesc,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(_downloadToDevice());
+                      },
+                    ),
+                    const SizedBox(height: AppTokens.space16),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.textPrimary,
+                      ),
+                      child: Text(
+                        l10n.closeAction,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _shareToApps() async {
+    if (!mounted || !sl.isRegistered<AndroidPlatformBridgeDataSource>()) {
+      return;
+    }
+    setState(() => _actionBusy = true);
+    var shared = false;
+    try {
+      shared = await sl<AndroidPlatformBridgeDataSource>().shareApologyVideo(
+        filePath: widget.record.localFilePath,
+        appLabel: widget.record.appLabel,
+      );
+    } catch (_) {
+      shared = false;
+    } finally {
+      if (mounted) {
+        setState(() => _actionBusy = false);
+      }
+    }
+    if (!shared && mounted) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.galleryActionFailed)));
+    }
+  }
+
+  Future<void> _downloadToDevice() async {
+    if (!mounted || !sl.isRegistered<AndroidPlatformBridgeDataSource>()) {
+      return;
+    }
+    setState(() => _actionBusy = true);
+    var saved = false;
+    try {
+      saved = await sl<AndroidPlatformBridgeDataSource>()
+          .saveApologyVideoToDevice(
+            filePath: widget.record.localFilePath,
+            appLabel: widget.record.appLabel,
+          );
+    } catch (_) {
+      saved = false;
+    } finally {
+      if (mounted) {
+        setState(() => _actionBusy = false);
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            saved ? l10n.galleryDownloadSuccess : l10n.galleryActionFailed,
+          ),
+        ),
+      );
+  }
 
   @override
   void initState() {
@@ -519,14 +647,42 @@ final class _ApologyPlayerSheetState extends State<_ApologyPlayerSheet> {
                         ],
                       ),
                     ),
-                    StatusPill(
-                      label: widget.record.isSynced
-                          ? l10n.galleryStatusSynced
-                          : l10n.galleryStatusPending,
-                      tone: widget.record.isSynced
-                          ? StatusPillTone.onTrack
-                          : StatusPillTone.neutral,
-                    ),
+                    if (_hasVideoFile)
+                      LiquidGlassContainer(
+                        borderRadius: AppTokens.radiusPill,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space12,
+                          vertical: AppTokens.space8,
+                        ),
+                        onTap: _actionBusy ? null : _showShareOptionsSheet,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_actionBusy)
+                              SizedBox(
+                                width: AppTokens.iconSm - 2.0,
+                                height: AppTokens.iconSm - 2.0,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.0,
+                                  color: palette.textPrimary,
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.share_rounded,
+                                size: AppTokens.iconSm - 2.0,
+                                color: palette.textPrimary,
+                              ),
+                            const SizedBox(width: AppTokens.space8),
+                            Text(
+                              l10n.galleryShareAction,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space16),
@@ -614,6 +770,68 @@ final class _ApologyPlayerSheetState extends State<_ApologyPlayerSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+final class _ShareOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ShareOptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    return LiquidGlassContainer(
+      borderRadius: AppTokens.radiusMd,
+      padding: const EdgeInsets.all(AppTokens.space16),
+      onTap: onTap,
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.subtleFill,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.hairlineBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTokens.space12 - 2.0),
+              child: Icon(
+                icon,
+                size: AppTokens.iconMd - 2.0,
+                color: palette.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppTokens.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.titleMedium),
+                const SizedBox(height: AppTokens.space4 - 2.0),
+                Text(subtitle, style: textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppTokens.space8),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: AppTokens.iconMd,
+            color: palette.textSecondary,
+          ),
+        ],
       ),
     );
   }

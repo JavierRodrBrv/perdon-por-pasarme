@@ -92,9 +92,12 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
             return;
           }
           _appRulesBloc.add(const AppRulesLockoutHandled());
-          final currentPath =
-              _router.routerDelegate.currentConfiguration.uri.path;
-          if (currentPath != RoutePaths.lockout) {
+          final isLockoutAlreadyOpen = _router
+              .routerDelegate
+              .currentConfiguration
+              .matches
+              .any((match) => match.matchedLocation == RoutePaths.lockout);
+          if (!isLockoutAlreadyOpen) {
             _router.push(RoutePaths.lockout, extra: trigger);
           }
         },

@@ -256,14 +256,7 @@ final class _HomeTopBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.appTitle, style: textTheme.headlineMedium),
-              const SizedBox(height: AppTokens.space4 - 2.0),
-              Text(l10n.homeGreeting, style: textTheme.bodyMedium),
-            ],
-          ),
+          child: Text(l10n.appTitle, style: textTheme.headlineMedium),
         ),
         _GlassIconAction(
           icon: Icons.contrast_rounded,

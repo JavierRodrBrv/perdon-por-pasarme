@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 data class NativeBlockRule(
     val packageName: String,
@@ -16,14 +17,19 @@ data class NativeBlockRule(
 object BlockerPreferences {
     const val PREFS_NAME = "perdon_blocker_prefs"
     private const val KEY_RULES_JSON = "rules_json"
+    private const val RULES_FILE_NAME = "perdon_blocker_rules.json"
 
     const val EXTRA_LOCKOUT_PACKAGE = "com.perdonporpasarme.EXTRA_LOCKOUT_PACKAGE"
     const val EXTRA_LOCKOUT_LABEL = "com.perdonporpasarme.EXTRA_LOCKOUT_LABEL"
     const val EXTRA_LOCKED_UNTIL = "com.perdonporpasarme.EXTRA_LOCKED_UNTIL"
+    const val EXTRA_QUOTA_NOTICE = "com.perdonporpasarme.EXTRA_QUOTA_NOTICE"
 
     const val MS_PER_DAY = 86_400_000L
 
     private val lock = Any()
+
+    private fun rulesFile(context: Context): File =
+        File(context.applicationContext.filesDir, RULES_FILE_NAME)
 
     fun saveRules(context: Context, rules: List<NativeBlockRule>) {
         synchronized(lock) {
@@ -43,11 +49,14 @@ object BlockerPreferences {
                     }
                     array.put(obj)
                 }
-                context.applicationContext
-                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .putString(KEY_RULES_JSON, array.toString())
-                    .apply()
+                val json = array.toString()
+                val target = rulesFile(context)
+                val temp = File(target.parentFile, "$RULES_FILE_NAME.tmp")
+                temp.writeText(json, Charsets.UTF_8)
+                if (!temp.renameTo(target)) {
+                    target.writeText(json, Charsets.UTF_8)
+                    temp.delete()
+                }
             } catch (_: Throwable) {
                 // Ignore storage failures during locked/direct-boot states
             }
@@ -57,10 +66,14 @@ object BlockerPreferences {
     fun loadRules(context: Context): List<NativeBlockRule> {
         synchronized(lock) {
             return try {
-                val raw = context.applicationContext
-                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .getString(KEY_RULES_JSON, null)
-                    ?: return emptyList()
+                val file = rulesFile(context)
+                val raw = if (file.exists()) {
+                    file.readText(Charsets.UTF_8)
+                } else {
+                    context.applicationContext
+                        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getString(KEY_RULES_JSON, null)
+                } ?: return emptyList()
 
                 val array = JSONArray(raw)
                 val result = ArrayList<NativeBlockRule>(array.length())
@@ -148,7 +161,8 @@ object BlockerPreferences {
         context: Context,
         packageName: String,
         appLabel: String,
-        lockedUntilEpochMs: Long
+        lockedUntilEpochMs: Long,
+        isQuotaReachedNotice: Boolean = false
     ): Intent {
         return Intent(context.applicationContext, MainActivity::class.java).apply {
             addFlags(
@@ -159,6 +173,7 @@ object BlockerPreferences {
             putExtra(EXTRA_LOCKOUT_PACKAGE, packageName)
             putExtra(EXTRA_LOCKOUT_LABEL, appLabel)
             putExtra(EXTRA_LOCKED_UNTIL, lockedUntilEpochMs)
+            putExtra(EXTRA_QUOTA_NOTICE, isQuotaReachedNotice)
         }
     }
 }

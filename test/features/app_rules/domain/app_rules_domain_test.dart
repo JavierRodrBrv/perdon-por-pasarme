@@ -95,6 +95,7 @@ void main() {
         'com.zhiliaoapp.musically',
         'TikTok',
         fixedNow.add(const Duration(hours: 25)),
+        false,
       ]);
 
       final expired = LockoutTrigger(

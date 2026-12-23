@@ -151,7 +151,12 @@ object AppUsageHelper {
         return bitmap
     }
 
-    fun getTodayUsageMinutes(context: Context, packageNames: List<String>): Map<String, Int> {
+    fun getTodayUsageMinutes(
+        context: Context,
+        packageNames: List<String>,
+        activeForegroundPackage: String? = null,
+        activeForegroundSinceMs: Long = 0L
+    ): Map<String, Int> {
         val result = HashMap<String, Int>(packageNames.size)
         for (pkg in packageNames) {
             if (pkg.isNotBlank()) {
@@ -250,6 +255,17 @@ object AppUsageHelper {
                         totalMsByPackage[pkg] =
                             (totalMsByPackage[pkg] ?: 0L) + (now - start)
                     }
+                }
+                // Fallback when OEM UsageEvents lags or omits the active resume event.
+                if (!activeForegroundPackage.isNullOrBlank() &&
+                    activeForegroundPackage in targetPackages &&
+                    !activeStartByPackage.containsKey(activeForegroundPackage) &&
+                    activeForegroundSinceMs > 0L &&
+                    now > activeForegroundSinceMs
+                ) {
+                    val effectiveStart = maxOf(activeForegroundSinceMs, startOfDay)
+                    totalMsByPackage[activeForegroundPackage] =
+                        (totalMsByPackage[activeForegroundPackage] ?: 0L) + (now - effectiveStart)
                 }
             }
 

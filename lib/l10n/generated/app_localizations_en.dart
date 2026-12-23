@@ -179,7 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ruleLockedCannotDelete =>
-      'This app is currently locked. You cannot remove the rule until the punishment ends.';
+      'This app is currently locked. You cannot edit or remove the rule until the punishment ends.';
 
   @override
   String lockoutHeaderBlocked(String appName) {
@@ -208,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lockoutApologyPrompt(String appName) {
-    return '\"Apologize for trying to reopen $appName after banning yourself from it.\"';
+    return 'Apologize for trying to open $appName.';
   }
 
   @override
@@ -243,6 +243,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockoutReplayAckAction => 'Understood, I accept my lockout';
 
   @override
+  String get lockoutQuotaBadge => 'LIMIT REACHED';
+
+  @override
+  String lockoutQuotaTitle(String appName) {
+    return 'You reached your limit on $appName';
+  }
+
+  @override
+  String lockoutQuotaBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'This app is now locked for $_temp0. If you open it again, the front camera will start automatically so you can record yourself reflecting and stay off it.';
+  }
+
+  @override
+  String get lockoutQuotaAckAction => 'Got it';
+
+  @override
   String get galleryTitle => 'My apologies';
 
   @override
@@ -274,43 +296,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gallerySocialSoon => 'Social feed coming soon';
 
   @override
-  String get permissionsBannerTitle => 'Enable background shield';
+  String get permissionsBannerTitle => 'Set up permissions';
 
   @override
   String permissionsBannerSubtitle(int missing) {
-    return '$missing permissions missing to keep Android from killing the blocker.';
+    return '$missing permissions missing so app locks always work reliably.';
   }
 
   @override
-  String get permissionsSheetTitle => 'Android Anti-Kill Shield';
+  String get permissionsSheetTitle => 'Required permissions';
 
   @override
-  String get permissionsUsageTitle => 'App usage access';
+  String get permissionsUsageTitle => 'Usage time access';
 
   @override
   String get permissionsUsageDesc =>
-      'Tracks real usage minutes (e.g. 30 min) to trigger lockout.';
+      'Measures your real usage time to lock apps when you pass your limit.';
 
   @override
-  String get permissionsAccessibilityTitle => 'Accessibility service';
+  String get permissionsAccessibilityTitle => 'Blocked app detection';
 
   @override
   String get permissionsAccessibilityDesc =>
-      'Detects blocked app launches immediately even when this app is closed.';
+      'Detects immediately when you open a locked app even if this app is closed.';
 
   @override
   String get permissionsOverlayTitle => 'Display over other apps';
 
   @override
   String get permissionsOverlayDesc =>
-      'Allows launching the lockout screen and camera from the background.';
+      'Allows showing the lock screen and camera when you open a locked app.';
 
   @override
-  String get permissionsBatteryTitle => 'Unrestricted battery';
+  String get permissionsBatteryTitle => 'Background activity';
 
   @override
   String get permissionsBatteryDesc =>
-      'Prevents Android from killing the background watchdog.';
+      'Keeps protection running reliably in the background.';
 
   @override
   String get permissionsCameraTitle => 'Camera & microphone';
@@ -381,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleDefaultAppPlaceholder => 'this app';
 
   @override
-  String get ruleSavedFeedback => 'Rule saved and active in watchdog.';
+  String get ruleSavedFeedback => 'Rule saved and active.';
 
   @override
   String get ruleDeletedFeedback => 'Rule removed.';
@@ -434,8 +456,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get galleryPlayVideo => 'Play apology';
 
   @override
-  String get permissionsAllGranted => 'Full shield active';
+  String get galleryShareAction => 'Share';
 
   @override
-  String get permissionsOpenShield => 'Review Android shield';
+  String get galleryShareSheetTitle => 'Share apology';
+
+  @override
+  String get galleryShareAppsTitle => 'Share to other apps';
+
+  @override
+  String get galleryShareAppsDesc =>
+      'Send the video to WhatsApp, Instagram, Telegram and more.';
+
+  @override
+  String get galleryDownloadDeviceTitle => 'Download to device';
+
+  @override
+  String get galleryDownloadDeviceDesc =>
+      'Save a copy of the video to your phone gallery.';
+
+  @override
+  String get galleryDownloadSuccess => 'Video saved to your device gallery.';
+
+  @override
+  String get galleryActionFailed =>
+      'Could not complete this action for the video.';
+
+  @override
+  String get permissionsAllGranted => 'All permissions active';
+
+  @override
+  String get permissionsOpenShield => 'App permissions';
 }

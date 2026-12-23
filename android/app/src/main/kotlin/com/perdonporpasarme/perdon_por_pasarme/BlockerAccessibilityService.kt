@@ -14,8 +14,6 @@ import android.view.accessibility.AccessibilityEvent
 class BlockerAccessibilityService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var lastBlockedPackage: String? = null
-    private var lastBlockedAtMs: Long = 0L
     private var cachedLauncherPackages: Set<String>? = null
 
     override fun onServiceConnected() {
@@ -23,6 +21,9 @@ class BlockerAccessibilityService : AccessibilityService() {
         isServiceRunning = true
         instance = this
         cachedLauncherPackages = resolveLauncherPackages()
+        if (BlockerPreferences.hasRules(this)) {
+            MonitorForegroundService.start(this)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -35,23 +36,34 @@ class BlockerAccessibilityService : AccessibilityService() {
 
         if (isSystemOverlayPackage(pkg)) return
 
-        currentForegroundPackage = pkg
+        if (pkg != currentForegroundPackage) {
+            currentForegroundPackage = pkg
+            currentForegroundSinceMs = System.currentTimeMillis()
+        }
 
         if (pkg == packageName || isLauncherPackage(pkg)) return
 
         val now = System.currentTimeMillis()
         val lockedRule = BlockerPreferences.findActiveLockout(this, pkg, now) ?: return
 
-        if (pkg == lastBlockedPackage && (now - lastBlockedAtMs) < DEBOUNCE_MS) {
+        // Always expel immediately to Home on every attempt so the user can never enter.
+        try {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        } catch (_: Throwable) {
+            // Proceed to launch lockout activity even if global action fails.
+        }
+        currentForegroundPackage = null
+        currentForegroundSinceMs = 0L
+
+        if (!markLockoutDispatchedIfAllowed(pkg, now)) {
             return
         }
-        lastBlockedPackage = pkg
-        lastBlockedAtMs = now
 
-        expelAndLaunchLockout(
+        launchLockoutActivity(
             packageName = lockedRule.packageName,
             appLabel = lockedRule.appLabel,
-            lockedUntilEpochMs = lockedRule.lockedUntilEpochMs ?: now
+            lockedUntilEpochMs = lockedRule.lockedUntilEpochMs ?: now,
+            isQuotaReachedNotice = false
         )
     }
 
@@ -70,19 +82,40 @@ class BlockerAccessibilityService : AccessibilityService() {
     private fun expelAndLaunchLockout(
         packageName: String,
         appLabel: String,
-        lockedUntilEpochMs: Long
+        lockedUntilEpochMs: Long,
+        isQuotaReachedNotice: Boolean = false
     ) {
+        if (currentForegroundPackage == this.packageName) {
+            return
+        }
+        currentForegroundPackage = null
+        currentForegroundSinceMs = 0L
         try {
             performGlobalAction(GLOBAL_ACTION_HOME)
         } catch (_: Throwable) {
             // Proceed to launch lockout activity even if global action fails.
         }
 
+        launchLockoutActivity(
+            packageName = packageName,
+            appLabel = appLabel,
+            lockedUntilEpochMs = lockedUntilEpochMs,
+            isQuotaReachedNotice = isQuotaReachedNotice
+        )
+    }
+
+    private fun launchLockoutActivity(
+        packageName: String,
+        appLabel: String,
+        lockedUntilEpochMs: Long,
+        isQuotaReachedNotice: Boolean
+    ) {
         val lockoutIntent = BlockerPreferences.buildLockoutIntent(
             context = this,
             packageName = packageName,
             appLabel = appLabel,
-            lockedUntilEpochMs = lockedUntilEpochMs
+            lockedUntilEpochMs = lockedUntilEpochMs,
+            isQuotaReachedNotice = isQuotaReachedNotice
         )
 
         mainHandler.postDelayed({
@@ -97,7 +130,11 @@ class BlockerAccessibilityService : AccessibilityService() {
     private fun isSystemOverlayPackage(pkg: String): Boolean {
         return pkg == "com.android.systemui" ||
             pkg == "android" ||
-            pkg == "com.google.android.inputmethod.latin"
+            pkg == "com.miui.notification" ||
+            pkg == "com.miui.securitycenter" ||
+            pkg == "com.android.permissioncontroller" ||
+            pkg.contains("inputmethod", ignoreCase = true) ||
+            pkg.contains("keyboard", ignoreCase = true)
     }
 
     private fun isLauncherPackage(pkg: String): Boolean {
@@ -126,8 +163,12 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val DEBOUNCE_MS = 1_500L
+        private const val DEBOUNCE_MS = 1_200L
         private const val HOME_TRANSITION_DELAY_MS = 140L
+
+        private val dispatchLock = Any()
+        private var lastDispatchedPackage: String? = null
+        private var lastDispatchedAtMs: Long = 0L
 
         @Volatile
         var isServiceRunning: Boolean = false
@@ -138,7 +179,27 @@ class BlockerAccessibilityService : AccessibilityService() {
             private set
 
         @Volatile
+        var currentForegroundSinceMs: Long = 0L
+            private set
+
+        @Volatile
         private var instance: BlockerAccessibilityService? = null
+
+        fun markLockoutDispatchedIfAllowed(
+            packageName: String,
+            nowMs: Long = System.currentTimeMillis()
+        ): Boolean {
+            synchronized(dispatchLock) {
+                if (packageName == lastDispatchedPackage &&
+                    (nowMs - lastDispatchedAtMs) < DEBOUNCE_MS
+                ) {
+                    return false
+                }
+                lastDispatchedPackage = packageName
+                lastDispatchedAtMs = nowMs
+                return true
+            }
+        }
 
         fun isAccessibilityEnabled(context: Context): Boolean {
             if (isServiceRunning) return true
@@ -175,15 +236,21 @@ class BlockerAccessibilityService : AccessibilityService() {
             context: Context,
             packageName: String,
             appLabel: String,
-            lockedUntilEpochMs: Long
+            lockedUntilEpochMs: Long,
+            isQuotaReachedNotice: Boolean = false
         ) {
+            if (!markLockoutDispatchedIfAllowed(packageName)) {
+                return
+            }
+
             val activeService = instance
             if (activeService != null) {
                 activeService.mainHandler.post {
                     activeService.expelAndLaunchLockout(
                         packageName = packageName,
                         appLabel = appLabel,
-                        lockedUntilEpochMs = lockedUntilEpochMs
+                        lockedUntilEpochMs = lockedUntilEpochMs,
+                        isQuotaReachedNotice = isQuotaReachedNotice
                     )
                 }
                 return
@@ -194,7 +261,8 @@ class BlockerAccessibilityService : AccessibilityService() {
                     context = context,
                     packageName = packageName,
                     appLabel = appLabel,
-                    lockedUntilEpochMs = lockedUntilEpochMs
+                    lockedUntilEpochMs = lockedUntilEpochMs,
+                    isQuotaReachedNotice = isQuotaReachedNotice
                 )
                 context.applicationContext.startActivity(intent)
             } catch (_: Throwable) {

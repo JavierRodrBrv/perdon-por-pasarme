@@ -4,7 +4,6 @@ import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/theme_cubit.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
-import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/bloc/permissions_bloc.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/widgets/permissions_sheet.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
@@ -91,39 +90,6 @@ final class PreferencesSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: AppTokens.space8),
                 Text(l10n.themeHelper, style: textTheme.bodyMedium),
-                const SizedBox(height: AppTokens.space20),
-                Divider(color: palette.divider),
-                const SizedBox(height: AppTokens.space16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.cloudSectionLabel,
-                            style: textTheme.labelLarge,
-                          ),
-                          const SizedBox(height: AppTokens.space4),
-                          Text(
-                            cloudConnected
-                                ? l10n.cloudConnected
-                                : l10n.cloudLocalOnly,
-                            style: textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                    StatusPill(
-                      label: cloudConnected
-                          ? l10n.galleryStatusSynced
-                          : l10n.galleryStatusPending,
-                      tone: cloudConnected
-                          ? StatusPillTone.onTrack
-                          : StatusPillTone.neutral,
-                    ),
-                  ],
-                ),
                 const SizedBox(height: AppTokens.space20),
                 OutlinedButton.icon(
                   onPressed: () {

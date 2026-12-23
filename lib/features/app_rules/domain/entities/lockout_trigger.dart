@@ -4,11 +4,13 @@ final class LockoutTrigger extends Equatable {
   final String packageName;
   final String appLabel;
   final DateTime lockedUntil;
+  final bool isQuotaReachedNotice;
 
   const LockoutTrigger({
     required this.packageName,
     required this.appLabel,
     required this.lockedUntil,
+    this.isQuotaReachedNotice = false,
   });
 
   Duration remainingAt(DateTime now) {
@@ -27,5 +29,10 @@ final class LockoutTrigger extends Equatable {
   }
 
   @override
-  List<Object?> get props => [packageName, appLabel, lockedUntil];
+  List<Object?> get props => [
+    packageName,
+    appLabel,
+    lockedUntil,
+    isQuotaReachedNotice,
+  ];
 }

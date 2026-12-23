@@ -180,7 +180,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ruleLockedCannotDelete =>
-      'Esta app está castigada. No puedes eliminar la regla hasta que termine el bloqueo.';
+      'Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.';
 
   @override
   String lockoutHeaderBlocked(String appName) {
@@ -209,19 +209,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String lockoutApologyPrompt(String appName) {
-    return '«Pide perdón por intentar abrir de nuevo $appName cuando tú mismo decidiste prohibírtela.»';
+    return 'Pide perdón por intentar abrir $appName.';
   }
 
   @override
-  String get lockoutRecordingStatus => 'Grabando disculpa automáticamente…';
+  String get lockoutRecordingStatus => 'Grabando disculpa…';
 
   @override
-  String get lockoutSavingStatus =>
-      'Guardando en el móvil y sincronizando con la nube…';
+  String get lockoutSavingStatus => 'Guardando disculpa…';
 
   @override
-  String get lockoutDoneStatus =>
-      'Disculpa guardada. Acepta tu castigo y vuelve más fuerte.';
+  String get lockoutDoneStatus => 'Disculpa guardada.';
 
   @override
   String get lockoutReturnAction => 'Volver a Perdón por pasarme';
@@ -244,6 +242,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lockoutReplayAckAction => 'Entendido, acepto mi castigo';
+
+  @override
+  String get lockoutQuotaBadge => 'LÍMITE CUMPLIDO';
+
+  @override
+  String lockoutQuotaTitle(String appName) {
+    return 'Has cumplido tu límite en $appName';
+  }
+
+  @override
+  String lockoutQuotaBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days días',
+      one: '1 día',
+    );
+    return 'Esta aplicación queda bloqueada durante $_temp0. Si vuelves a abrirla, se activará la cámara automáticamente para que te grabes reflexionando y evitar volver a caer.';
+  }
+
+  @override
+  String get lockoutQuotaAckAction => 'Entendido';
 
   @override
   String get galleryTitle => 'Mis disculpas';
@@ -277,43 +297,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gallerySocialSoon => 'Red social próximamente';
 
   @override
-  String get permissionsBannerTitle => 'Activa el blindaje en segundo plano';
+  String get permissionsBannerTitle => 'Configura los permisos';
 
   @override
   String permissionsBannerSubtitle(int missing) {
-    return 'Faltan $missing permisos para que Android no mate el bloqueador.';
+    return 'Faltan $missing permisos para que los bloqueos funcionen siempre.';
   }
 
   @override
-  String get permissionsSheetTitle => 'Blindaje Android Anti-Kill';
+  String get permissionsSheetTitle => 'Permisos necesarios';
 
   @override
-  String get permissionsUsageTitle => 'Acceso de uso de apps';
+  String get permissionsUsageTitle => 'Acceso al tiempo de uso';
 
   @override
   String get permissionsUsageDesc =>
-      'Mide tus minutos reales (ej. 30 min) para activar el castigo.';
+      'Mide tu tiempo real en cada app para activar el bloqueo cuando superes el límite.';
 
   @override
-  String get permissionsAccessibilityTitle => 'Servicio de accesibilidad';
+  String get permissionsAccessibilityTitle => 'Detección de apps bloqueadas';
 
   @override
   String get permissionsAccessibilityDesc =>
-      'Detecta al instante si intentas abrir una app castigada aunque cierres esta app.';
+      'Detecta al instante si intentas abrir una app bloqueada aunque cierres esta aplicación.';
 
   @override
   String get permissionsOverlayTitle => 'Mostrar sobre otras apps';
 
   @override
   String get permissionsOverlayDesc =>
-      'Permite lanzar la pantalla de bloqueo y la cámara desde segundo plano.';
+      'Permite abrir la pantalla de bloqueo y la cámara cuando intentas entrar en una app bloqueada.';
 
   @override
-  String get permissionsBatteryTitle => 'Sin restricción de batería';
+  String get permissionsBatteryTitle => 'Actividad en segundo plano';
 
   @override
   String get permissionsBatteryDesc =>
-      'Evita que Android cierre el vigilante en segundo plano.';
+      'Permite que la app siga activa en segundo plano sin que el sistema la detenga.';
 
   @override
   String get permissionsCameraTitle => 'Cámara y micrófono';
@@ -385,7 +405,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ruleDefaultAppPlaceholder => 'esta app';
 
   @override
-  String get ruleSavedFeedback => 'Regla guardada y activa en el vigilante.';
+  String get ruleSavedFeedback => 'Regla guardada y activa.';
 
   @override
   String get ruleDeletedFeedback => 'Regla eliminada.';
@@ -438,8 +458,36 @@ class AppLocalizationsEs extends AppLocalizations {
   String get galleryPlayVideo => 'Reproducir disculpa';
 
   @override
-  String get permissionsAllGranted => 'Blindaje completo activo';
+  String get galleryShareAction => 'Compartir';
 
   @override
-  String get permissionsOpenShield => 'Revisar blindaje Android';
+  String get galleryShareSheetTitle => 'Compartir disculpa';
+
+  @override
+  String get galleryShareAppsTitle => 'Compartir en otras apps';
+
+  @override
+  String get galleryShareAppsDesc =>
+      'Envía el vídeo a WhatsApp, Instagram, Telegram y más.';
+
+  @override
+  String get galleryDownloadDeviceTitle => 'Descargar en el dispositivo';
+
+  @override
+  String get galleryDownloadDeviceDesc =>
+      'Guarda una copia del vídeo en la galería de tu móvil.';
+
+  @override
+  String get galleryDownloadSuccess =>
+      'Vídeo guardado en la galería del dispositivo.';
+
+  @override
+  String get galleryActionFailed =>
+      'No se pudo completar la acción con este vídeo.';
+
+  @override
+  String get permissionsAllGranted => 'Todos los permisos activos';
+
+  @override
+  String get permissionsOpenShield => 'Permisos de la aplicación';
 }

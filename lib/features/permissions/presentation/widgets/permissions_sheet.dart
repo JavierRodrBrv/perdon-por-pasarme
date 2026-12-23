@@ -143,13 +143,23 @@ final class PermissionsSheet extends StatelessWidget {
                           child: Text(
                             l10n.permissionsSheetTitle,
                             style: textTheme.titleLarge,
+                            textAlign: status.allGranted
+                                ? TextAlign.start
+                                : TextAlign.center,
                           ),
                         ),
-                        if (status.allGranted)
-                          StatusPill(
-                            label: l10n.permissionsAllGranted,
-                            tone: StatusPillTone.onTrack,
+                        if (status.allGranted) ...[
+                          const SizedBox(width: AppTokens.space12),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: StatusPill(
+                                label: l10n.permissionsAllGranted,
+                                tone: StatusPillTone.onTrack,
+                              ),
+                            ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppTokens.space16),
@@ -173,7 +183,10 @@ final class PermissionsSheet extends StatelessWidget {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            child: Text(l10n.closeAction),
+                            child: Text(
+                              l10n.closeAction,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
                         const SizedBox(width: AppTokens.space12),
@@ -182,7 +195,10 @@ final class PermissionsSheet extends StatelessWidget {
                             onPressed: () => context.read<PermissionsBloc>().add(
                               const PermissionsStatusRequested(),
                             ),
-                            child: Text(l10n.permissionsRefresh),
+                            child: Text(
+                              l10n.permissionsRefresh,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
                       ],

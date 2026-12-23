@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleLockedCannotDelete.
   ///
   /// In es, this message translates to:
-  /// **'Esta app está castigada. No puedes eliminar la regla hasta que termine el bloqueo.'**
+  /// **'Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.'**
   String get ruleLockedCannotDelete;
 
   /// No description provided for @lockoutHeaderBlocked.
@@ -353,25 +353,25 @@ abstract class AppLocalizations {
   /// No description provided for @lockoutApologyPrompt.
   ///
   /// In es, this message translates to:
-  /// **'«Pide perdón por intentar abrir de nuevo {appName} cuando tú mismo decidiste prohibírtela.»'**
+  /// **'Pide perdón por intentar abrir {appName}.'**
   String lockoutApologyPrompt(String appName);
 
   /// No description provided for @lockoutRecordingStatus.
   ///
   /// In es, this message translates to:
-  /// **'Grabando disculpa automáticamente…'**
+  /// **'Grabando disculpa…'**
   String get lockoutRecordingStatus;
 
   /// No description provided for @lockoutSavingStatus.
   ///
   /// In es, this message translates to:
-  /// **'Guardando en el móvil y sincronizando con la nube…'**
+  /// **'Guardando disculpa…'**
   String get lockoutSavingStatus;
 
   /// No description provided for @lockoutDoneStatus.
   ///
   /// In es, this message translates to:
-  /// **'Disculpa guardada. Acepta tu castigo y vuelve más fuerte.'**
+  /// **'Disculpa guardada.'**
   String get lockoutDoneStatus;
 
   /// No description provided for @lockoutReturnAction.
@@ -409,6 +409,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Entendido, acepto mi castigo'**
   String get lockoutReplayAckAction;
+
+  /// No description provided for @lockoutQuotaBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'LÍMITE CUMPLIDO'**
+  String get lockoutQuotaBadge;
+
+  /// No description provided for @lockoutQuotaTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Has cumplido tu límite en {appName}'**
+  String lockoutQuotaTitle(String appName);
+
+  /// No description provided for @lockoutQuotaBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta aplicación queda bloqueada durante {days, plural, =1{1 día} other{{days} días}}. Si vuelves a abrirla, se activará la cámara automáticamente para que te grabes reflexionando y evitar volver a caer.'**
+  String lockoutQuotaBody(int days);
+
+  /// No description provided for @lockoutQuotaAckAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get lockoutQuotaAckAction;
 
   /// No description provided for @galleryTitle.
   ///
@@ -473,43 +497,43 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsBannerTitle.
   ///
   /// In es, this message translates to:
-  /// **'Activa el blindaje en segundo plano'**
+  /// **'Configura los permisos'**
   String get permissionsBannerTitle;
 
   /// No description provided for @permissionsBannerSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Faltan {missing} permisos para que Android no mate el bloqueador.'**
+  /// **'Faltan {missing} permisos para que los bloqueos funcionen siempre.'**
   String permissionsBannerSubtitle(int missing);
 
   /// No description provided for @permissionsSheetTitle.
   ///
   /// In es, this message translates to:
-  /// **'Blindaje Android Anti-Kill'**
+  /// **'Permisos necesarios'**
   String get permissionsSheetTitle;
 
   /// No description provided for @permissionsUsageTitle.
   ///
   /// In es, this message translates to:
-  /// **'Acceso de uso de apps'**
+  /// **'Acceso al tiempo de uso'**
   String get permissionsUsageTitle;
 
   /// No description provided for @permissionsUsageDesc.
   ///
   /// In es, this message translates to:
-  /// **'Mide tus minutos reales (ej. 30 min) para activar el castigo.'**
+  /// **'Mide tu tiempo real en cada app para activar el bloqueo cuando superes el límite.'**
   String get permissionsUsageDesc;
 
   /// No description provided for @permissionsAccessibilityTitle.
   ///
   /// In es, this message translates to:
-  /// **'Servicio de accesibilidad'**
+  /// **'Detección de apps bloqueadas'**
   String get permissionsAccessibilityTitle;
 
   /// No description provided for @permissionsAccessibilityDesc.
   ///
   /// In es, this message translates to:
-  /// **'Detecta al instante si intentas abrir una app castigada aunque cierres esta app.'**
+  /// **'Detecta al instante si intentas abrir una app bloqueada aunque cierres esta aplicación.'**
   String get permissionsAccessibilityDesc;
 
   /// No description provided for @permissionsOverlayTitle.
@@ -521,19 +545,19 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsOverlayDesc.
   ///
   /// In es, this message translates to:
-  /// **'Permite lanzar la pantalla de bloqueo y la cámara desde segundo plano.'**
+  /// **'Permite abrir la pantalla de bloqueo y la cámara cuando intentas entrar en una app bloqueada.'**
   String get permissionsOverlayDesc;
 
   /// No description provided for @permissionsBatteryTitle.
   ///
   /// In es, this message translates to:
-  /// **'Sin restricción de batería'**
+  /// **'Actividad en segundo plano'**
   String get permissionsBatteryTitle;
 
   /// No description provided for @permissionsBatteryDesc.
   ///
   /// In es, this message translates to:
-  /// **'Evita que Android cierre el vigilante en segundo plano.'**
+  /// **'Permite que la app siga activa en segundo plano sin que el sistema la detenga.'**
   String get permissionsBatteryDesc;
 
   /// No description provided for @permissionsCameraTitle.
@@ -671,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleSavedFeedback.
   ///
   /// In es, this message translates to:
-  /// **'Regla guardada y activa en el vigilante.'**
+  /// **'Regla guardada y activa.'**
   String get ruleSavedFeedback;
 
   /// No description provided for @ruleDeletedFeedback.
@@ -722,16 +746,64 @@ abstract class AppLocalizations {
   /// **'Reproducir disculpa'**
   String get galleryPlayVideo;
 
+  /// No description provided for @galleryShareAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir'**
+  String get galleryShareAction;
+
+  /// No description provided for @galleryShareSheetTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir disculpa'**
+  String get galleryShareSheetTitle;
+
+  /// No description provided for @galleryShareAppsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir en otras apps'**
+  String get galleryShareAppsTitle;
+
+  /// No description provided for @galleryShareAppsDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Envía el vídeo a WhatsApp, Instagram, Telegram y más.'**
+  String get galleryShareAppsDesc;
+
+  /// No description provided for @galleryDownloadDeviceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargar en el dispositivo'**
+  String get galleryDownloadDeviceTitle;
+
+  /// No description provided for @galleryDownloadDeviceDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Guarda una copia del vídeo en la galería de tu móvil.'**
+  String get galleryDownloadDeviceDesc;
+
+  /// No description provided for @galleryDownloadSuccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Vídeo guardado en la galería del dispositivo.'**
+  String get galleryDownloadSuccess;
+
+  /// No description provided for @galleryActionFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar la acción con este vídeo.'**
+  String get galleryActionFailed;
+
   /// No description provided for @permissionsAllGranted.
   ///
   /// In es, this message translates to:
-  /// **'Blindaje completo activo'**
+  /// **'Todos los permisos activos'**
   String get permissionsAllGranted;
 
   /// No description provided for @permissionsOpenShield.
   ///
   /// In es, this message translates to:
-  /// **'Revisar blindaje Android'**
+  /// **'Permisos de la aplicación'**
   String get permissionsOpenShield;
 }
 

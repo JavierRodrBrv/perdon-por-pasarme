@@ -92,7 +92,7 @@
   "ruleSaveAction": "Guardar regla",
   "ruleDeleteAction": "Eliminar regla",
   "ruleSimulateLockoutAction": "Probar bloqueo y cámara (10s)",
-  "ruleLockedCannotDelete": "Esta app está castigada. No puedes eliminar la regla hasta que termine el bloqueo.",
+  "ruleLockedCannotDelete": "Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.",
   "lockoutHeaderBlocked": "{appName} bloqueada",
   "@lockoutHeaderBlocked": {
     "placeholders": {
@@ -109,15 +109,15 @@
   "lockoutRecLabel": "REC",
   "lockoutSavedLabel": "GUARDADO",
   "lockoutCameraActive": "Cámara frontal activa",
-  "lockoutApologyPrompt": "«Pide perdón por intentar abrir de nuevo {appName} cuando tú mismo decidiste prohibírtela.»",
+  "lockoutApologyPrompt": "Pide perdón por intentar abrir {appName}.",
   "@lockoutApologyPrompt": {
     "placeholders": {
       "appName": { "type": "String" }
     }
   },
-  "lockoutRecordingStatus": "Grabando disculpa automáticamente…",
-  "lockoutSavingStatus": "Guardando en el móvil y sincronizando con la nube…",
-  "lockoutDoneStatus": "Disculpa guardada. Acepta tu castigo y vuelve más fuerte.",
+  "lockoutRecordingStatus": "Grabando disculpa…",
+  "lockoutSavingStatus": "Guardando disculpa…",
+  "lockoutDoneStatus": "Disculpa guardada.",
   "lockoutReturnAction": "Volver a Perdón por pasarme",
   "lockoutCameraUnavailable": "Cámara no disponible en este dispositivo; grabando registro de recaída.",
   "lockoutReplayBadge": "TU ÚLTIMA DISCULPA",
@@ -129,6 +129,20 @@
   },
   "lockoutReplayWarning": "Mira tu vídeo y reflexiona hasta que termine este castigo.",
   "lockoutReplayAckAction": "Entendido, acepto mi castigo",
+  "lockoutQuotaBadge": "LÍMITE CUMPLIDO",
+  "lockoutQuotaTitle": "Has cumplido tu límite en {appName}",
+  "@lockoutQuotaTitle": {
+    "placeholders": {
+      "appName": { "type": "String" }
+    }
+  },
+  "lockoutQuotaBody": "Esta aplicación queda bloqueada durante {days, plural, =1{1 día} other{{days} días}}. Si vuelves a abrirla, se activará la cámara automáticamente para que te grabes reflexionando y evitar volver a caer.",
+  "@lockoutQuotaBody": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "lockoutQuotaAckAction": "Entendido",
   "galleryTitle": "Mis disculpas",
   "gallerySubtitle": "Registro de recaídas",
   "galleryEmptyTitle": "Cero recaídas registradas",
@@ -139,22 +153,22 @@
   "galleryVisibilityPublic": "Público",
   "galleryRetrySync": "Sincronizar pendientes",
   "gallerySocialSoon": "Red social próximamente",
-  "permissionsBannerTitle": "Activa el blindaje en segundo plano",
-  "permissionsBannerSubtitle": "Faltan {missing} permisos para que Android no mate el bloqueador.",
+  "permissionsBannerTitle": "Configura los permisos",
+  "permissionsBannerSubtitle": "Faltan {missing} permisos para que los bloqueos funcionen siempre.",
   "@permissionsBannerSubtitle": {
     "placeholders": {
       "missing": { "type": "int" }
     }
   },
-  "permissionsSheetTitle": "Blindaje Android Anti-Kill",
-  "permissionsUsageTitle": "Acceso de uso de apps",
-  "permissionsUsageDesc": "Mide tus minutos reales (ej. 30 min) para activar el castigo.",
-  "permissionsAccessibilityTitle": "Servicio de accesibilidad",
-  "permissionsAccessibilityDesc": "Detecta al instante si intentas abrir una app castigada aunque cierres esta app.",
+  "permissionsSheetTitle": "Permisos necesarios",
+  "permissionsUsageTitle": "Acceso al tiempo de uso",
+  "permissionsUsageDesc": "Mide tu tiempo real en cada app para activar el bloqueo cuando superes el límite.",
+  "permissionsAccessibilityTitle": "Detección de apps bloqueadas",
+  "permissionsAccessibilityDesc": "Detecta al instante si intentas abrir una app bloqueada aunque cierres esta aplicación.",
   "permissionsOverlayTitle": "Mostrar sobre otras apps",
-  "permissionsOverlayDesc": "Permite lanzar la pantalla de bloqueo y la cámara desde segundo plano.",
-  "permissionsBatteryTitle": "Sin restricción de batería",
-  "permissionsBatteryDesc": "Evita que Android cierre el vigilante en segundo plano.",
+  "permissionsOverlayDesc": "Permite abrir la pantalla de bloqueo y la cámara cuando intentas entrar en una app bloqueada.",
+  "permissionsBatteryTitle": "Actividad en segundo plano",
+  "permissionsBatteryDesc": "Permite que la app siga activa en segundo plano sin que el sistema la detenga.",
   "permissionsCameraTitle": "Cámara y micrófono",
   "permissionsCameraDesc": "Graba automáticamente el vídeo de disculpa de 10 segundos.",
   "permissionsGranted": "Activo",
@@ -177,7 +191,7 @@
   "ruleSelectAppHint": "Toca para elegir una app instalada",
   "ruleNoInstalledApps": "No se encontraron apps instaladas",
   "ruleDefaultAppPlaceholder": "esta app",
-  "ruleSavedFeedback": "Regla guardada y activa en el vigilante.",
+  "ruleSavedFeedback": "Regla guardada y activa.",
   "ruleDeletedFeedback": "Regla eliminada.",
   "ruleSelectAppRequired": "Selecciona una aplicación primero.",
   "lockoutPillBlockedDays": "{appName} bloqueada · {days, plural, =1{Falta 1 día} other{Faltan {days} días}}",
@@ -202,6 +216,14 @@
     }
   },
   "galleryPlayVideo": "Reproducir disculpa",
-  "permissionsAllGranted": "Blindaje completo activo",
-  "permissionsOpenShield": "Revisar blindaje Android"
+  "galleryShareAction": "Compartir",
+  "galleryShareSheetTitle": "Compartir disculpa",
+  "galleryShareAppsTitle": "Compartir en otras apps",
+  "galleryShareAppsDesc": "Envía el vídeo a WhatsApp, Instagram, Telegram y más.",
+  "galleryDownloadDeviceTitle": "Descargar en el dispositivo",
+  "galleryDownloadDeviceDesc": "Guarda una copia del vídeo en la galería de tu móvil.",
+  "galleryDownloadSuccess": "Vídeo guardado en la galería del dispositivo.",
+  "galleryActionFailed": "No se pudo completar la acción con este vídeo.",
+  "permissionsAllGranted": "Todos los permisos activos",
+  "permissionsOpenShield": "Permisos de la aplicación"
 }

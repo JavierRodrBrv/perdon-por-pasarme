@@ -253,7 +253,7 @@ void main() {
       expect(find.text('Perdón por pasarme'), findsOneWidget);
       expect(find.text('Instagram'), findsOneWidget);
       expect(find.text('TikTok'), findsOneWidget);
-      expect(find.text('Activa el blindaje en segundo plano'), findsOneWidget);
+      expect(find.text('Configura los permisos'), findsOneWidget);
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pump(const Duration(milliseconds: 200));
@@ -368,10 +368,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(
         find.text(
-          'Esta app está castigada. No puedes eliminar la regla hasta que termine el bloqueo.',
+          'Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.',
         ),
         findsOneWidget,
       );
+      final sliders = tester.widgetList<Slider>(find.byType(Slider)).toList();
+      expect(sliders.length, 2);
+      expect(sliders[0].onChanged, isNull);
+      expect(sliders[1].onChanged, isNull);
     });
   });
 
@@ -462,7 +466,8 @@ void main() {
 
       expect(find.text('Instagram'), findsOneWidget);
       expect(find.text('Sincronizar pendientes'), findsOneWidget);
-      expect(find.text('Local'), findsOneWidget);
+      expect(find.text('Local'), findsNothing);
+      expect(find.text('Cloud'), findsNothing);
       expect(find.text('Privado'), findsOneWidget);
 
       await tester.tap(find.text('Instagram'));
@@ -503,7 +508,8 @@ void main() {
       expect(find.text('Sistema'), findsOneWidget);
       expect(find.text('Claro'), findsOneWidget);
       expect(find.text('Oscuro'), findsOneWidget);
-      expect(find.text('Conectado a Firebase'), findsOneWidget);
+      expect(find.text('Permisos de la aplicación'), findsOneWidget);
+      expect(find.text('Conectado a Firebase'), findsNothing);
 
       await tester.tap(find.text('Claro'));
       await tester.pump(const Duration(milliseconds: 250));
@@ -533,8 +539,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Blindaje Android Anti-Kill'), findsOneWidget);
-      expect(find.text('Acceso de uso de apps'), findsOneWidget);
+      expect(find.text('Permisos necesarios'), findsOneWidget);
+      expect(find.text('Acceso al tiempo de uso'), findsOneWidget);
       expect(find.text('Activar'), findsWidgets);
 
       await tester.tap(find.text('Activar').first);

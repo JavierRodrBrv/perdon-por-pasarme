@@ -24,6 +24,16 @@ abstract interface class AndroidPlatformBridgeDataSource {
 
   Future<bool> startMonitoringService();
 
+  Future<bool> shareApologyVideo({
+    required String filePath,
+    required String appLabel,
+  });
+
+  Future<bool> saveApologyVideoToDevice({
+    required String filePath,
+    required String appLabel,
+  });
+
   Stream<LockoutTrigger> watchLockoutTriggers();
 }
 
@@ -265,6 +275,54 @@ final class AndroidPlatformBridgeDataSourceImpl
   }
 
   @override
+  Future<bool> shareApologyVideo({
+    required String filePath,
+    required String appLabel,
+  }) async {
+    try {
+      final shared = await _methodChannel.invokeMethod<bool>(
+        'shareApologyVideo',
+        <String, Object?>{'filePath': filePath, 'appLabel': appLabel},
+      );
+      return shared ?? false;
+    } on MissingPluginException catch (error) {
+      throw PlatformBridgeException(
+        error.message ?? 'Native share channel is unavailable',
+        code: missingPluginCode,
+      );
+    } on PlatformException catch (error) {
+      throw PlatformBridgeException(
+        error.message ?? 'Failed to share apology video',
+        code: error.code,
+      );
+    }
+  }
+
+  @override
+  Future<bool> saveApologyVideoToDevice({
+    required String filePath,
+    required String appLabel,
+  }) async {
+    try {
+      final saved = await _methodChannel.invokeMethod<bool>(
+        'saveApologyVideoToDevice',
+        <String, Object?>{'filePath': filePath, 'appLabel': appLabel},
+      );
+      return saved ?? false;
+    } on MissingPluginException catch (error) {
+      throw PlatformBridgeException(
+        error.message ?? 'Native save channel is unavailable',
+        code: missingPluginCode,
+      );
+    } on PlatformException catch (error) {
+      throw PlatformBridgeException(
+        error.message ?? 'Failed to save apology video to device',
+        code: error.code,
+      );
+    }
+  }
+
+  @override
   Stream<LockoutTrigger> watchLockoutTriggers() {
     try {
       return _eventChannel.receiveBroadcastStream().transform(
@@ -330,6 +388,7 @@ final class AndroidPlatformBridgeDataSourceImpl
       packageName: packageName,
       appLabel: appLabel,
       lockedUntil: lockedUntil,
+      isQuotaReachedNotice: map['isQuotaReachedNotice'] == true,
     );
   }
 }

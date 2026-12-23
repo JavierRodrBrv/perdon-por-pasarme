@@ -113,15 +113,21 @@ final class RuleEditorPage extends StatelessWidget {
                               iconBytes: state.iconForPackage(
                                 state.draftPackageName,
                               ),
-                              onTap: () async {
-                                final picked =
-                                    await InstalledAppPickerSheet.show(context);
-                                if (picked != null && context.mounted) {
-                                  context.read<AppRulesBloc>().add(
-                                    AppRulesDraftAppSelected(picked),
-                                  );
-                                }
-                              },
+                              enabled: !state.editingExistingRule,
+                              isLocked: isLocked,
+                              onTap: state.editingExistingRule
+                                  ? null
+                                  : () async {
+                                      final picked =
+                                          await InstalledAppPickerSheet.show(
+                                            context,
+                                          );
+                                      if (picked != null && context.mounted) {
+                                        context.read<AppRulesBloc>().add(
+                                          AppRulesDraftAppSelected(picked),
+                                        );
+                                      }
+                                    },
                             ),
                             const SizedBox(height: AppTokens.space16),
                             _SliderGlassCard(
@@ -139,11 +145,15 @@ final class RuleEditorPage extends StatelessWidget {
                               endCaption: l10n.ruleDailyLimitValue(
                                 _sliderMaxMinutes,
                               ),
-                              onChanged: (rawValue) => context
-                                  .read<AppRulesBloc>()
-                                  .add(
-                                    AppRulesDraftLimitChanged(rawValue.round()),
-                                  ),
+                              onChanged: isLocked
+                                  ? null
+                                  : (rawValue) => context
+                                        .read<AppRulesBloc>()
+                                        .add(
+                                          AppRulesDraftLimitChanged(
+                                            rawValue.round(),
+                                          ),
+                                        ),
                             ),
                             const SizedBox(height: AppTokens.space16),
                             _SliderGlassCard(
@@ -159,13 +169,15 @@ final class RuleEditorPage extends StatelessWidget {
                               endCaption: l10n.rulePunishmentDaysValue(
                                 _sliderMaxDays,
                               ),
-                              onChanged: (rawValue) => context
-                                  .read<AppRulesBloc>()
-                                  .add(
-                                    AppRulesDraftPunishmentDaysChanged(
-                                      rawValue.round(),
-                                    ),
-                                  ),
+                              onChanged: isLocked
+                                  ? null
+                                  : (rawValue) => context
+                                        .read<AppRulesBloc>()
+                                        .add(
+                                          AppRulesDraftPunishmentDaysChanged(
+                                            rawValue.round(),
+                                          ),
+                                        ),
                             ),
                             const SizedBox(height: AppTokens.space16),
                             _ContractSummaryCard(
@@ -178,7 +190,7 @@ final class RuleEditorPage extends StatelessWidget {
                             ),
                             const SizedBox(height: AppTokens.space20),
                             FilledButton(
-                              onPressed: isSaving
+                              onPressed: (isSaving || isLocked)
                                   ? null
                                   : () => _onSavePressed(context, state),
                               child: isSaving
@@ -271,11 +283,15 @@ final class RuleEditorPage extends StatelessWidget {
 final class _AppSelectorCard extends StatelessWidget {
   final String? appLabel;
   final Uint8List? iconBytes;
-  final VoidCallback onTap;
+  final bool enabled;
+  final bool isLocked;
+  final VoidCallback? onTap;
 
   const _AppSelectorCard({
     required this.appLabel,
     required this.iconBytes,
+    required this.enabled,
+    required this.isLocked,
     required this.onTap,
   });
 
@@ -287,7 +303,7 @@ final class _AppSelectorCard extends StatelessWidget {
     final hasApp = (appLabel?.trim().isNotEmpty ?? false);
 
     return LiquidGlassContainer(
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       elevated: true,
       borderRadius: AppTokens.radiusMd,
       padding: const EdgeInsets.all(AppTokens.space16),
@@ -334,12 +350,21 @@ final class _AppSelectorCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: AppTokens.space8),
-          Icon(
-            Icons.unfold_more_rounded,
-            size: AppTokens.iconMd,
-            color: palette.textSecondary,
-          ),
+          if (enabled) ...[
+            const SizedBox(width: AppTokens.space8),
+            Icon(
+              Icons.unfold_more_rounded,
+              size: AppTokens.iconMd,
+              color: palette.textSecondary,
+            ),
+          ] else if (isLocked) ...[
+            const SizedBox(width: AppTokens.space8),
+            Icon(
+              Icons.lock_outline_rounded,
+              size: AppTokens.iconSm,
+              color: palette.vermilionRec,
+            ),
+          ],
         ],
       ),
     );
@@ -355,7 +380,7 @@ final class _SliderGlassCard extends StatelessWidget {
   final int divisions;
   final String startCaption;
   final String endCaption;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChanged;
 
   const _SliderGlassCard({
     required this.title,
@@ -373,39 +398,43 @@ final class _SliderGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
+    final isDisabled = onChanged == null;
 
-    return LiquidGlassContainer(
-      borderRadius: AppTokens.radiusMd,
-      padding: const EdgeInsets.all(AppTokens.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(title, style: textTheme.titleMedium)),
-              const SizedBox(width: AppTokens.space8),
-              Text(
-                valueText,
-                style: AppTextStyles.tabularCounter(palette.textPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space8),
-          Slider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(startCaption, style: textTheme.labelSmall),
-              Text(endCaption, style: textTheme.labelSmall),
-            ],
-          ),
-        ],
+    return Opacity(
+      opacity: isDisabled ? 0.55 : 1.0,
+      child: LiquidGlassContainer(
+        borderRadius: AppTokens.radiusMd,
+        padding: const EdgeInsets.all(AppTokens.space16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(title, style: textTheme.titleMedium)),
+                const SizedBox(width: AppTokens.space8),
+                Text(
+                  valueText,
+                  style: AppTextStyles.tabularCounter(palette.textPrimary),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space8),
+            Slider(
+              value: value,
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(startCaption, style: textTheme.labelSmall),
+                Text(endCaption, style: textTheme.labelSmall),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

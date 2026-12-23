@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -21,6 +22,8 @@ class MonitorForegroundService : Service() {
 
     private var scheduler: ScheduledExecutorService? = null
     private var monitorTask: ScheduledFuture<*>? = null
+    private var lastFallbackBlockedPackage: String? = null
+    private var lastFallbackBlockedAtMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -149,17 +152,63 @@ class MonitorForegroundService : Service() {
                 return
             }
 
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (powerManager != null && !powerManager.isInteractive) {
+                return
+            }
+
             val now = System.currentTimeMillis()
+            val a11yForeground = BlockerAccessibilityService.currentForegroundPackage
+            val usageForeground = AppUsageHelper.getCurrentForegroundPackage(this)
+
+            // Never expel or fire fallback while Perdón por pasarme itself is in the foreground.
+            if (a11yForeground == packageName || usageForeground == packageName) {
+                return
+            }
+
+            val foregroundCandidates = listOfNotNull(usageForeground, a11yForeground)
+                .filter { it.isNotBlank() && it != packageName }
+                .distinct()
+
+            // Fast 2s fallback: enforce active lockouts even if AccessibilityService missed an event.
+            for (candidatePkg in foregroundCandidates) {
+                val activeLocked = rules.firstOrNull { rule ->
+                    rule.packageName == candidatePkg && (rule.lockedUntilEpochMs ?: 0L) > now
+                }
+                if (activeLocked != null) {
+                    val elapsed = now - lastFallbackBlockedAtMs
+                    if (candidatePkg != lastFallbackBlockedPackage || elapsed >= FALLBACK_DEBOUNCE_MS) {
+                        lastFallbackBlockedPackage = candidatePkg
+                        lastFallbackBlockedAtMs = now
+                        BlockerAccessibilityService.requestExpelAndLockout(
+                            context = this,
+                            packageName = activeLocked.packageName,
+                            appLabel = activeLocked.appLabel,
+                            lockedUntilEpochMs = activeLocked.lockedUntilEpochMs ?: now
+                        )
+                    }
+                    return
+                }
+            }
+
             val unlockedRules = rules.filter { rule ->
                 rule.dailyLimitMinutes > 0 && (rule.lockedUntilEpochMs ?: 0L) <= now
             }
             if (unlockedRules.isEmpty()) return
 
             val packageNames = unlockedRules.map { it.packageName }
-            val usageByPackage = AppUsageHelper.getTodayUsageMinutes(this, packageNames)
-            val foregroundPackage =
-                BlockerAccessibilityService.currentForegroundPackage
-                    ?: AppUsageHelper.getCurrentForegroundPackage(this)
+            val activeTrackedPkg = foregroundCandidates.firstOrNull { it in packageNames }
+            val activeSinceMs = if (activeTrackedPkg == a11yForeground) {
+                BlockerAccessibilityService.currentForegroundSinceMs
+            } else {
+                0L
+            }
+            val usageByPackage = AppUsageHelper.getTodayUsageMinutes(
+                context = this,
+                packageNames = packageNames,
+                activeForegroundPackage = activeTrackedPkg,
+                activeForegroundSinceMs = activeSinceMs
+            )
 
             for (rule in unlockedRules) {
                 val usedMinutes = usageByPackage[rule.packageName] ?: 0
@@ -168,12 +217,13 @@ class MonitorForegroundService : Service() {
                         now + rule.punishmentDays.coerceAtLeast(1) * BlockerPreferences.MS_PER_DAY
                     BlockerPreferences.lockApp(this, rule.packageName, lockedUntil)
 
-                    if (foregroundPackage == rule.packageName) {
+                    if (rule.packageName in foregroundCandidates) {
                         BlockerAccessibilityService.requestExpelAndLockout(
                             context = this,
                             packageName = rule.packageName,
                             appLabel = rule.appLabel,
-                            lockedUntilEpochMs = lockedUntil
+                            lockedUntilEpochMs = lockedUntil,
+                            isQuotaReachedNotice = true
                         )
                     }
                 }
@@ -205,8 +255,9 @@ class MonitorForegroundService : Service() {
         private const val NOTIFICATION_CHANNEL_ID = "perdon_monitor_channel"
         private const val NOTIFICATION_ID = 4102
         private const val RESTART_REQUEST_CODE = 4103
-        private const val INITIAL_DELAY_MS = 3_000L
-        private const val CHECK_INTERVAL_MS = 15_000L
+        private const val INITIAL_DELAY_MS = 1_500L
+        private const val CHECK_INTERVAL_MS = 2_000L
+        private const val FALLBACK_DEBOUNCE_MS = 1_200L
         private const val RESTART_DELAY_MS = 2_000L
 
         const val ACTION_START = "com.perdonporpasarme.action.START_MONITOR"

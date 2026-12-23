@@ -1,20 +1,27 @@
 package com.perdonporpasarme.perdon_por_pasarme
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -27,9 +34,15 @@ class MainActivity : FlutterActivity() {
     @Volatile
     private var pendingLockout: Map<String, Any>? = null
 
+    private var lastDeliveredLockoutPkg: String? = null
+    private var lastDeliveredLockoutAtMs: Long = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         extractLockoutPayload(intent)?.let { payload ->
+            val pkg = payload["packageName"] as? String
+            lastDeliveredLockoutPkg = pkg
+            lastDeliveredLockoutAtMs = System.currentTimeMillis()
             pendingLockout = payload
             clearLockoutExtras(intent)
         }
@@ -40,6 +53,17 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         val payload = extractLockoutPayload(intent) ?: return
         clearLockoutExtras(intent)
+
+        val pkg = payload["packageName"] as? String
+        val now = System.currentTimeMillis()
+        if (pkg != null &&
+            pkg == lastDeliveredLockoutPkg &&
+            (now - lastDeliveredLockoutAtMs) < LOCKOUT_INTENT_DEBOUNCE_MS
+        ) {
+            return
+        }
+        lastDeliveredLockoutPkg = pkg
+        lastDeliveredLockoutAtMs = now
 
         val sink = lockoutEventSink
         if (sink != null) {
@@ -131,6 +155,32 @@ class MainActivity : FlutterActivity() {
 
             "startMonitoringService" -> {
                 result.success(MonitorForegroundService.start(applicationContext))
+            }
+
+            "shareApologyVideo" -> {
+                val filePath = call.argument<String>("filePath")?.trim()
+                val appLabel = call.argument<String>("appLabel")?.trim().orEmpty()
+                if (filePath.isNullOrEmpty()) {
+                    result.success(false)
+                } else {
+                    backgroundExecutor.execute {
+                        val shared = shareApologyVideo(filePath, appLabel)
+                        mainHandler.post { result.success(shared) }
+                    }
+                }
+            }
+
+            "saveApologyVideoToDevice" -> {
+                val filePath = call.argument<String>("filePath")?.trim()
+                val appLabel = call.argument<String>("appLabel")?.trim().orEmpty()
+                if (filePath.isNullOrEmpty()) {
+                    result.success(false)
+                } else {
+                    backgroundExecutor.execute {
+                        val saved = saveApologyVideoToDevice(filePath, appLabel)
+                        mainHandler.post { result.success(saved) }
+                    }
+                }
             }
 
             else -> result.notImplemented()
@@ -230,11 +280,13 @@ class MainActivity : FlutterActivity() {
             .takeUnless { it.isNullOrEmpty() }
             ?: pkg
         val lockedUntil = intent.getLongExtra(BlockerPreferences.EXTRA_LOCKED_UNTIL, 0L)
+        val isQuotaNotice = intent.getBooleanExtra(BlockerPreferences.EXTRA_QUOTA_NOTICE, false)
 
         return mapOf(
             "packageName" to pkg,
             "appLabel" to label,
-            "lockedUntilEpochMs" to lockedUntil
+            "lockedUntilEpochMs" to lockedUntil,
+            "isQuotaReachedNotice" to isQuotaNotice
         )
     }
 
@@ -243,10 +295,119 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(BlockerPreferences.EXTRA_LOCKOUT_PACKAGE)
         intent.removeExtra(BlockerPreferences.EXTRA_LOCKOUT_LABEL)
         intent.removeExtra(BlockerPreferences.EXTRA_LOCKED_UNTIL)
+        intent.removeExtra(BlockerPreferences.EXTRA_QUOTA_NOTICE)
+    }
+
+    private fun sanitizeFileSlug(raw: String): String {
+        val normalized = raw.lowercase()
+            .replace(Regex("[^a-z0-9]+"), "_")
+            .trim('_')
+        return normalized.ifEmpty { "disculpa" }
+    }
+
+    private fun shareApologyVideo(filePath: String, appLabel: String): Boolean {
+        return try {
+            val sourceFile = File(filePath)
+            if (!sourceFile.exists() || !sourceFile.isFile) return false
+
+            val shareDir = File(cacheDir, "shared_apologies").apply { mkdirs() }
+            val slug = sanitizeFileSlug(appLabel)
+            val targetFile = File(shareDir, "perdon_${slug}_${System.currentTimeMillis()}.mp4")
+            sourceFile.copyTo(targetFile, overwrite = true)
+
+            val contentUri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                targetFile
+            )
+
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "video/mp4"
+                putExtra(Intent.EXTRA_STREAM, contentUri)
+                if (appLabel.isNotEmpty()) {
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        "Mi disculpa en Perdón por pasarme ($appLabel)"
+                    )
+                }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            val chooser = Intent.createChooser(shareIntent, null).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            mainHandler.post {
+                try {
+                    startActivity(chooser)
+                } catch (_: Throwable) {
+                    // Ignore chooser launch failures safely.
+                }
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun saveApologyVideoToDevice(filePath: String, appLabel: String): Boolean {
+        return try {
+            val sourceFile = File(filePath)
+            if (!sourceFile.exists() || !sourceFile.isFile) return false
+
+            val slug = sanitizeFileSlug(appLabel)
+            val displayName = "perdon_${slug}_${System.currentTimeMillis()}.mp4"
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                    put(
+                        MediaStore.Video.Media.RELATIVE_PATH,
+                        "${Environment.DIRECTORY_MOVIES}/PerdonPorPasarme"
+                    )
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val resolver = applicationContext.contentResolver
+                val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val uri = resolver.insert(collection, values) ?: return false
+
+                resolver.openOutputStream(uri)?.use { out ->
+                    sourceFile.inputStream().use { input ->
+                        input.copyTo(out)
+                    }
+                } ?: run {
+                    resolver.delete(uri, null, null)
+                    return false
+                }
+
+                values.clear()
+                values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                true
+            } else {
+                @Suppress("DEPRECATION")
+                val moviesDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                    "PerdonPorPasarme"
+                ).apply { mkdirs() }
+                val destFile = File(moviesDir, displayName)
+                sourceFile.copyTo(destFile, overwrite = true)
+                MediaScannerConnection.scanFile(
+                    applicationContext,
+                    arrayOf(destFile.absolutePath),
+                    arrayOf("video/mp4"),
+                    null
+                )
+                true
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     companion object {
         private const val METHOD_CHANNEL = "com.perdonporpasarme/blocker"
         private const val EVENT_CHANNEL = "com.perdonporpasarme/lockout_events"
+        private const val LOCKOUT_INTENT_DEBOUNCE_MS = 3_500L
     }
 }

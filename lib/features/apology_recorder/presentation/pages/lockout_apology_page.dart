@@ -49,6 +49,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
   bool _finishing = false;
   bool _isReplayMode = false;
   bool _replayReady = false;
+  bool _replayAcknowledged = false;
 
   @override
   void initState() {
@@ -61,6 +62,10 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
   }
 
   Future<void> _startLockoutFlow() async {
+    if (widget.trigger.isQuotaReachedNotice) {
+      return;
+    }
+
     final previousRecord = _findLatestRecordForPackage();
     final prefs = sl.isRegistered<SharedPreferences>()
         ? sl<SharedPreferences>()
@@ -98,6 +103,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     setState(() {
       _isReplayMode = true;
       _replayReady = false;
+      _replayAcknowledged = false;
     });
 
     final file = File(record.localFilePath);
@@ -109,7 +115,6 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
       final controller = VideoPlayerController.file(file);
       await controller.initialize();
       await controller.setLooping(true);
-      await controller.play();
       if (!mounted) {
         await controller.dispose();
         return;
@@ -121,6 +126,14 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     } catch (_) {
       // Fallback UI shown cleanly if local file cannot be decoded.
     }
+  }
+
+  Future<void> _onAcknowledgeReplay() async {
+    if (!mounted) {
+      return;
+    }
+    setState(() => _replayAcknowledged = true);
+    await _replayController?.play();
   }
 
   Future<void> _startAutomaticApologyFlow() async {
@@ -305,6 +318,10 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     final remainingDays = widget.trigger.remainingDaysCeilAt(DateTime.now());
     final displayDays = remainingDays < 1 ? 1 : remainingDays;
 
+    if (widget.trigger.isQuotaReachedNotice) {
+      return _buildQuotaReachedScaffold(context, l10n, displayDays);
+    }
+
     if (_isReplayMode) {
       return _buildReplayReflectionScaffold(context, l10n, displayDays);
     }
@@ -368,6 +385,159 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildQuotaReachedScaffold(
+    BuildContext context,
+    AppLocalizations l10n,
+    int displayDays,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.viewfinderSurface,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTokens.maxContentWidth,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppTokens.space20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Column(
+                      children: [
+                        LiquidGlassContainer(
+                          forceDarkOptical: true,
+                          borderRadius: AppTokens.radiusPill,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.space16,
+                            vertical: AppTokens.space12 - 2.0,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.lock_clock_rounded,
+                                size: AppTokens.iconSm - 2.0,
+                                color: AppColors.darkAmber,
+                              ),
+                              const SizedBox(width: AppTokens.space8),
+                              Flexible(
+                                child: Text(
+                                  l10n.lockoutPillBlockedDays(
+                                    widget.trigger.appLabel,
+                                    displayDays,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.tabularBody(
+                                    AppColors.darkTextPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppTokens.space12),
+                        LiquidGlassContainer(
+                          forceDarkOptical: true,
+                          borderRadius: AppTokens.radiusPill,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.space16,
+                            vertical: AppTokens.space8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.hourglass_bottom_rounded,
+                                size: AppTokens.iconSm - 2.0,
+                                color: AppColors.darkAmber,
+                              ),
+                              const SizedBox(width: AppTokens.space8),
+                              Text(
+                                l10n.lockoutQuotaBadge,
+                                style: AppTextStyles.recTimer(
+                                  AppColors.darkAmberText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    LiquidGlassContainer(
+                      forceDarkOptical: true,
+                      blurSigma: AppTokens.blurSigmaStrong,
+                      padding: const EdgeInsets.all(AppTokens.space24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Center(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.darkSubtleFill,
+                                border: Border.all(
+                                  color: AppColors.darkHairlineBorder,
+                                ),
+                              ),
+                              child: const Padding(
+                                padding: EdgeInsets.all(AppTokens.space16),
+                                child: Icon(
+                                  Icons.timer_off_outlined,
+                                  size: AppTokens.iconLg,
+                                  color: AppColors.darkAmber,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space20),
+                          Text(
+                            l10n.lockoutQuotaTitle(widget.trigger.appLabel),
+                            textAlign: TextAlign.center,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: AppColors.darkTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space12),
+                          Text(
+                            l10n.lockoutQuotaBody(displayDays),
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.darkTextSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppTokens.space24),
+                          FilledButton(
+                            onPressed: () => _handleReturn(context),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.darkCtaBackground,
+                              foregroundColor: AppColors.darkCtaForeground,
+                            ),
+                            child: Text(
+                              l10n.lockoutQuotaAckAction,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space12),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -491,51 +661,77 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                             ),
                           ],
                         ),
-                        LiquidGlassContainer(
-                          forceDarkOptical: true,
-                          blurSigma: AppTokens.blurSigmaStrong,
-                          padding: const EdgeInsets.all(AppTokens.space20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n.lockoutCannotAccess(
-                                  widget.trigger.appLabel,
-                                  displayDays,
+                        if (!_replayAcknowledged)
+                          LiquidGlassContainer(
+                            forceDarkOptical: true,
+                            blurSigma: AppTokens.blurSigmaStrong,
+                            padding: const EdgeInsets.all(AppTokens.space20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  l10n.lockoutCannotAccess(
+                                    widget.trigger.appLabel,
+                                    displayDays,
+                                  ),
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: AppColors.darkTextSecondary,
+                                  ),
                                 ),
-                                style: textTheme.labelLarge?.copyWith(
-                                  color: AppColors.darkTextSecondary,
+                                const SizedBox(height: AppTokens.space8),
+                                Text(
+                                  l10n.lockoutReplayTitle(
+                                    widget.trigger.appLabel,
+                                  ),
+                                  style: textTheme.titleLarge?.copyWith(
+                                    color: AppColors.darkTextPrimary,
+                                  ),
                                 ),
+                                const SizedBox(height: AppTokens.space8),
+                                Text(
+                                  l10n.lockoutReplayWarning,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.darkAmberText,
+                                  ),
+                                ),
+                                const SizedBox(height: AppTokens.space20),
+                                FilledButton(
+                                  onPressed: () =>
+                                      unawaited(_onAcknowledgeReplay()),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor:
+                                        AppColors.darkCtaBackground,
+                                    foregroundColor:
+                                        AppColors.darkCtaForeground,
+                                  ),
+                                  child: Text(
+                                    l10n.lockoutReplayAckAction,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Center(
+                            child: LiquidGlassContainer(
+                              forceDarkOptical: true,
+                              borderRadius: AppTokens.radiusPill,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space20,
+                                vertical: AppTokens.space12,
                               ),
-                              const SizedBox(height: AppTokens.space8),
-                              Text(
-                                l10n.lockoutReplayTitle(
-                                  widget.trigger.appLabel,
-                                ),
-                                style: textTheme.titleLarge?.copyWith(
+                              onTap: () => _handleReturn(context),
+                              child: Text(
+                                l10n.lockoutReturnAction,
+                                textAlign: TextAlign.center,
+                                style: textTheme.labelLarge?.copyWith(
                                   color: AppColors.darkTextPrimary,
                                 ),
                               ),
-                              const SizedBox(height: AppTokens.space8),
-                              Text(
-                                l10n.lockoutReplayWarning,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.darkAmberText,
-                                ),
-                              ),
-                              const SizedBox(height: AppTokens.space20),
-                              FilledButton(
-                                onPressed: () => _handleReturn(context),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.darkCtaBackground,
-                                  foregroundColor: AppColors.darkCtaForeground,
-                                ),
-                                child: Text(l10n.lockoutReplayAckAction),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -550,11 +746,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
 
   void _handleReturn(BuildContext context) {
     context.read<ApologyRecorderBloc>().add(const ApologyRecorderReset());
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(RoutePaths.control);
-    }
+    context.go(RoutePaths.control);
   }
 }
 
@@ -783,51 +975,50 @@ final class _BottomConfessionalCard extends StatelessWidget {
     return LiquidGlassContainer(
       forceDarkOptical: true,
       blurSigma: AppTokens.blurSigmaStrong,
-      padding: const EdgeInsets.all(AppTokens.space20),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space16,
+        vertical: AppTokens.space12,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            l10n.lockoutCannotAccess(appLabel, remainingDays),
-            style: textTheme.labelLarge?.copyWith(
-              color: AppColors.darkTextSecondary,
-            ),
-          ),
-          const SizedBox(height: AppTokens.space8),
-          Text(
             l10n.lockoutApologyPrompt(appLabel),
-            style: textTheme.titleLarge?.copyWith(
+            textAlign: TextAlign.center,
+            style: textTheme.titleMedium?.copyWith(
               color: AppColors.darkTextPrimary,
             ),
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.space12 - 2.0),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppTokens.radiusPill),
             child: LinearProgressIndicator(
               value: state.phase == ApologyRecorderPhase.saving
                   ? null
                   : state.progress,
-              minHeight: 6.0,
+              minHeight: 4.0,
               backgroundColor: AppColors.darkTrackNeutral,
               valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.space8),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 state.phase == ApologyRecorderPhase.completed
-                    ? Icons.cloud_done_outlined
+                    ? Icons.check_circle_outline_rounded
                     : Icons.fiber_manual_record_rounded,
                 size: AppTokens.iconSm - 4.0,
                 color: progressColor,
               ),
               const SizedBox(width: AppTokens.space8),
-              Expanded(
+              Flexible(
                 child: Text(
                   statusMessage,
-                  style: textTheme.bodyMedium?.copyWith(
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
                     color: AppColors.darkTextSecondary,
                   ),
                 ),
@@ -835,14 +1026,17 @@ final class _BottomConfessionalCard extends StatelessWidget {
             ],
           ),
           if (state.isFinished) ...[
-            const SizedBox(height: AppTokens.space20),
+            const SizedBox(height: AppTokens.space12),
             FilledButton(
               onPressed: onReturnTap,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.darkCtaBackground,
                 foregroundColor: AppColors.darkCtaForeground,
               ),
-              child: Text(l10n.lockoutReturnAction),
+              child: Text(
+                l10n.lockoutReturnAction,
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ],
