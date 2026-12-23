@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "728209433232",
+    "project_id": "perdon-por-pasarme-jrb",
+    "storage_bucket": "perdon-por-pasarme-jrb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:728209433232:android:0f4e0467b41afe9060ee15",
+        "android_client_info": {
+          "package_name": "com.perdonporpasarme.perdon_por_pasarme"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQZTOYiT4zYlGIOOTdIshnrLESIgUrOa0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

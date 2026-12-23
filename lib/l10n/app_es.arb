@@ -1,0 +1,198 @@
+{
+  "@@locale": "es",
+  "appTitle": "Perdón por pasarme",
+  "navControl": "Control",
+  "navRules": "Reglas",
+  "navGallery": "Disculpas",
+  "homeGreeting": "Vigilancia activa en Android",
+  "homeMonitoredCount": "{count, plural, =0{Sin apps vigiladas} =1{1 app vigilada} other{{count} apps vigiladas}}",
+  "@homeMonitoredCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "homeLockedCount": "{count, plural, =0{Ninguna bloqueada} =1{1 bloqueada} other{{count} bloqueadas}}",
+  "@homeLockedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "homeApologiesThisMonth": "Disculpas grabadas",
+  "homeVideosCount": "{count, plural, =0{0 vídeos} =1{1 vídeo} other{{count} vídeos}}",
+  "@homeVideosCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "homeSupervisedApps": "Apps supervisadas",
+  "homeEmptyTitle": "Aún no has bloqueado ninguna app",
+  "homeEmptySubtitle": "Elige qué aplicaciones quieres limitar, fija tus minutos y tus días de castigo.",
+  "homeAddFirstApp": "Elegir aplicaciones",
+  "statusBlocked": "Bloqueada",
+  "statusWarning": "Casi al límite",
+  "statusOnTrack": "Dentro del límite",
+  "cardLimitPunishment": "Límite {minutes} min · Castigo {days, plural, =1{1 día} other{{days} días}}",
+  "@cardLimitPunishment": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "days": { "type": "int" }
+    }
+  },
+  "cardRemainingMinutes": "{used} / {limit} min",
+  "@cardRemainingMinutes": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "cardBlockedHint": "Intentar abrirla activa la cámara de disculpa (10s)",
+  "cardBlockedDuration": "Faltan {days}d {hours}h",
+  "@cardBlockedDuration": {
+    "placeholders": {
+      "days": { "type": "int" },
+      "hours": { "type": "int" }
+    }
+  },
+  "cardBlockedHoursOnly": "Faltan {hours}h {minutes}m",
+  "@cardBlockedHoursOnly": {
+    "placeholders": {
+      "hours": { "type": "int" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "ruleEditorTitle": "Configurar regla",
+  "ruleSelectApp": "Seleccionar aplicación",
+  "ruleSearchApps": "Buscar app instalada...",
+  "ruleDailyLimitLabel": "Límite diario de uso",
+  "ruleDailyLimitValue": "{minutes} min",
+  "@ruleDailyLimitValue": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "rulePunishmentDaysLabel": "Días de castigo (bloqueo)",
+  "rulePunishmentDaysValue": "{days, plural, =1{1 día} other{{days} días}}",
+  "@rulePunishmentDaysValue": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "ruleMinOneDay": "1 día (mín.)",
+  "ruleExampleThreeDays": "3 días (ej.)",
+  "ruleExampleThirtyMin": "30 min (ej.)",
+  "ruleContractTitle": "Contrato de bloqueo",
+  "ruleContractBody": "Si superas {minutes} minutos en {appName}, quedará bloqueada durante {days, plural, =1{1 día} other{{days} días}}. Cada intento activará la cámara frontal 10 segundos para pedir perdón.",
+  "@ruleContractBody": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "appName": { "type": "String" },
+      "days": { "type": "int" }
+    }
+  },
+  "ruleSaveAction": "Guardar regla",
+  "ruleDeleteAction": "Eliminar regla",
+  "ruleSimulateLockoutAction": "Probar bloqueo y cámara (10s)",
+  "ruleLockedCannotDelete": "Esta app está castigada. No puedes eliminar la regla hasta que termine el bloqueo.",
+  "lockoutHeaderBlocked": "{appName} bloqueada",
+  "@lockoutHeaderBlocked": {
+    "placeholders": {
+      "appName": { "type": "String" }
+    }
+  },
+  "lockoutCannotAccess": "No puedes acceder a {appName} hasta dentro de {days, plural, =1{1 día} other{{days} días}}.",
+  "@lockoutCannotAccess": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "days": { "type": "int" }
+    }
+  },
+  "lockoutRecLabel": "REC",
+  "lockoutSavedLabel": "GUARDADO",
+  "lockoutCameraActive": "Cámara frontal activa",
+  "lockoutApologyPrompt": "«Pide perdón por intentar abrir de nuevo {appName} cuando tú mismo decidiste prohibírtela.»",
+  "@lockoutApologyPrompt": {
+    "placeholders": {
+      "appName": { "type": "String" }
+    }
+  },
+  "lockoutRecordingStatus": "Grabando disculpa automáticamente…",
+  "lockoutSavingStatus": "Guardando en el móvil y sincronizando con la nube…",
+  "lockoutDoneStatus": "Disculpa guardada. Acepta tu castigo y vuelve más fuerte.",
+  "lockoutReturnAction": "Volver a Perdón por pasarme",
+  "lockoutCameraUnavailable": "Cámara no disponible en este dispositivo; grabando registro de recaída.",
+  "galleryTitle": "Mis disculpas",
+  "gallerySubtitle": "Registro de recaídas",
+  "galleryEmptyTitle": "Cero recaídas registradas",
+  "galleryEmptySubtitle": "Cada vez que intentes abrir una app castigada, tu vídeo de 10 segundos aparecerá aquí.",
+  "galleryStatusSynced": "Cloud",
+  "galleryStatusPending": "Local",
+  "galleryVisibilityPrivate": "Privado",
+  "galleryVisibilityPublic": "Público",
+  "galleryRetrySync": "Sincronizar pendientes",
+  "gallerySocialSoon": "Red social próximamente",
+  "permissionsBannerTitle": "Activa el blindaje en segundo plano",
+  "permissionsBannerSubtitle": "Faltan {missing} permisos para que Android no mate el bloqueador.",
+  "@permissionsBannerSubtitle": {
+    "placeholders": {
+      "missing": { "type": "int" }
+    }
+  },
+  "permissionsSheetTitle": "Blindaje Android Anti-Kill",
+  "permissionsUsageTitle": "Acceso de uso de apps",
+  "permissionsUsageDesc": "Mide tus minutos reales (ej. 30 min) para activar el castigo.",
+  "permissionsAccessibilityTitle": "Servicio de accesibilidad",
+  "permissionsAccessibilityDesc": "Detecta al instante si intentas abrir una app castigada aunque cierres esta app.",
+  "permissionsOverlayTitle": "Mostrar sobre otras apps",
+  "permissionsOverlayDesc": "Permite lanzar la pantalla de bloqueo y la cámara desde segundo plano.",
+  "permissionsBatteryTitle": "Sin restricción de batería",
+  "permissionsBatteryDesc": "Evita que Android cierre el vigilante en segundo plano.",
+  "permissionsCameraTitle": "Cámara y micrófono",
+  "permissionsCameraDesc": "Graba automáticamente el vídeo de disculpa de 10 segundos.",
+  "permissionsGranted": "Activo",
+  "permissionsConfigure": "Activar",
+  "permissionsRefresh": "Comprobar de nuevo",
+  "preferencesTitle": "Apariencia y sistema",
+  "themeSectionLabel": "Tema Liquid Glass",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "themeHelper": "Se sincroniza automáticamente con el modo claro u oscuro de tu móvil.",
+  "cloudSectionLabel": "Sincronización en la nube",
+  "cloudConnected": "Conectado a Firebase",
+  "cloudLocalOnly": "Modo local (sin credenciales cloud)",
+  "genericError": "Ha ocurrido un error inesperado. Inténtalo de nuevo.",
+  "closeAction": "Cerrar",
+  "homeDisciplineLabel": "En regla",
+  "homeSyncTooltip": "Sincronizar uso",
+  "homeAddRuleTooltip": "Añadir regla",
+  "ruleSelectAppHint": "Toca para elegir una app instalada",
+  "ruleNoInstalledApps": "No se encontraron apps instaladas",
+  "ruleDefaultAppPlaceholder": "esta app",
+  "ruleSavedFeedback": "Regla guardada y activa en el vigilante.",
+  "ruleDeletedFeedback": "Regla eliminada.",
+  "ruleSelectAppRequired": "Selecciona una aplicación primero.",
+  "lockoutPillBlockedDays": "{appName} bloqueada · {days, plural, =1{Falta 1 día} other{Faltan {days} días}}",
+  "@lockoutPillBlockedDays": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "days": { "type": "int" }
+    }
+  },
+  "lockoutPreparingStatus": "Preparando cámara frontal…",
+  "galleryDaysRemainingTag": "{days, plural, =1{1 día restante} other{{days} días restantes}}",
+  "@galleryDaysRemainingTag": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "galleryVideoMissing": "El archivo de vídeo ya no está en este dispositivo.",
+  "gallerySyncSuccess": "{count, plural, =0{Todo sincronizado} =1{1 disculpa sincronizada} other{{count} disculpas sincronizadas}}",
+  "@gallerySyncSuccess": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "galleryPlayVideo": "Reproducir disculpa",
+  "permissionsAllGranted": "Blindaje completo activo",
+  "permissionsOpenShield": "Revisar blindaje Android"
+}

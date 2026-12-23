@@ -1,0 +1,290 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — "Perdón por pasarme" (Android)
+// ===============================================================
+//
+// Authentication:
+//   - Firebase Auth Anonymous (default on first launch) and future
+//     Email/Password or Google Sign-In upgrades.
+//   - All collections require authentication (`request.auth != null`).
+//
+// Collection: users
+// Document ID: {userId} (must match Firebase Auth UID)
+// Access: Strictly private to owner (read, create, update, delete).
+// Fields:
+//   - handle: string or null (optional, 0..32 chars)
+//   - displayName: string or null (optional, 0..60 chars)
+//   - createdAt: timestamp (required, immutable after creation)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: users/{userId}/app_rules
+// Document ID: {packageName} (Android package ID, 1..160 chars)
+// Access: Strictly private to owner (read, create, update, delete).
+// Note: Parent `users/{userId}` document existence is intentionally not
+//   enforced to support offline-first/parallel writes without extra read
+//   billing; ownership is enforced directly via `request.auth.uid == userId`.
+// Fields:
+//   - packageName: string (required, immutable, must equal {packageName}, 1..160 chars)
+//   - appLabel: string (required, 1..80 chars)
+//   - dailyLimitMinutes: int (required, 1..1440)
+//   - punishmentDays: int (required, 1..365)
+//   - usedTodayMinutes: int (required, 0..1440)
+//   - lockedUntil: timestamp or null (optional)
+//   - updatedAt: timestamp (required)
+//
+// Collection: apology_videos
+// Document ID: {videoId} (client-generated UUID or auto-ID)
+// Access:
+//   - get: authenticated owner OR authenticated user if visibility == 'public'
+//   - list:
+//       * authenticated owner querying own docs (`where('userId', '==', uid)`),
+//         with optional query limit <= 100
+//       * authenticated user querying public feed (`where('visibility', '==', 'public')`),
+//         requiring an explicit query limit <= 50 to prevent bulk scraping
+//   - create: authenticated owner only (`userId == request.auth.uid`)
+//   - update: authenticated owner only (`userId` and `createdAt` immutable)
+//   - delete: authenticated owner only
+// Note: Offline-first sync may upload recordings hours after local capture,
+//   so `createdAt` is validated as a timestamp (and immutable on update)
+//   rather than forced to equal `request.time`.
+// Fields:
+//   - userId: string (required, immutable, must equal request.auth.uid on create, 1..128 chars)
+//   - packageName: string (required, 1..160 chars)
+//   - appLabel: string (required, 1..80 chars)
+//   - localFilePath: string (required, 0..400 chars)
+//   - remoteStoragePath: string or null (optional, 0..400 chars, scoped to user UID, no '..')
+//   - durationSeconds: int (required, 1..60)
+//   - daysRemainingAtAttempt: int (required, 0..365)
+//   - visibility: string (required, strictly 'private' or 'public')
+//   - createdAt: timestamp (required, immutable after creation)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path-scoped resource
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via `userId`
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    // Verify `userId` matches the authenticated caller on create
+    function uidUnchanged() {
+      return 'userId' in request.resource.data &&
+        request.resource.data.userId == request.auth.uid;
+    }
+
+    // Verify `userId` is not modified on update
+    function uidNotModified() {
+      return 'userId' in request.resource.data &&
+        request.resource.data.userId == resource.data.userId;
+    }
+
+    // Validate all required fields exist in the post-write document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate the post-write document contains only schema-defined fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields are untouched during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate a required string within inclusive length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    // Validate an optional or nullable string within max length
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate an optional or nullable timestamp
+    function isValidOptionalNullableTimestamp(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is timestamp;
+    }
+
+    // Validate an integer strictly within inclusive bounds
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int &&
+        val >= minVal &&
+        val <= maxVal;
+    }
+
+    // Validate optional/nullable remoteStoragePath is bounded, has no path
+    // traversal (`..`), and is scoped to the authenticated user's UID folder
+    function isValidOptionalStoragePath(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        (
+          data[field] is string &&
+          data[field].size() <= 400 &&
+          (
+            data[field] == '' ||
+            (
+              !data[field].matches('.*\\.\\..*') &&
+              data[field].matches('^(users/|apologies/|apology[_-]videos/)?' + request.auth.uid + '/.+')
+            )
+          )
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['handle', 'displayName', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['createdAt', 'updatedAt']) &&
+        isValidOptionalNullableString(data, 'handle', 32) &&
+        isValidOptionalNullableString(data, 'displayName', 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppRule(data, packageName) {
+      return hasOnlyAllowedFields([
+          'packageName',
+          'appLabel',
+          'dailyLimitMinutes',
+          'punishmentDays',
+          'usedTodayMinutes',
+          'lockedUntil',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'packageName',
+          'appLabel',
+          'dailyLimitMinutes',
+          'punishmentDays',
+          'usedTodayMinutes',
+          'updatedAt'
+        ]) &&
+        isValidString(data.packageName, 1, 160) &&
+        data.packageName == packageName &&
+        isValidString(data.appLabel, 1, 80) &&
+        isValidIntRange(data.dailyLimitMinutes, 1, 1440) &&
+        isValidIntRange(data.punishmentDays, 1, 365) &&
+        isValidIntRange(data.usedTodayMinutes, 0, 1440) &&
+        isValidOptionalNullableTimestamp(data, 'lockedUntil') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidApologyVideo(data) {
+      return hasOnlyAllowedFields([
+          'userId',
+          'packageName',
+          'appLabel',
+          'localFilePath',
+          'remoteStoragePath',
+          'durationSeconds',
+          'daysRemainingAtAttempt',
+          'visibility',
+          'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'userId',
+          'packageName',
+          'appLabel',
+          'localFilePath',
+          'durationSeconds',
+          'daysRemainingAtAttempt',
+          'visibility',
+          'createdAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.packageName, 1, 160) &&
+        isValidString(data.appLabel, 1, 80) &&
+        isValidString(data.localFilePath, 0, 400) &&
+        isValidOptionalStoragePath(data, 'remoteStoragePath') &&
+        isValidIntRange(data.durationSeconds, 1, 60) &&
+        isValidIntRange(data.daysRemainingAtAttempt, 0, 365) &&
+        data.visibility is string &&
+        data.visibility in ['private', 'public'] &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private user profile documents
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidUser(request.resource.data);
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(userId);
+
+      // Private per-app blocking rules subcollection
+      match /app_rules/{packageName} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidAppRule(request.resource.data, packageName);
+        allow update: if isOwner(userId) &&
+          isValidAppRule(request.resource.data, packageName) &&
+          areImmutableFieldsUnchanged(['packageName']);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Apology video metadata (private by default, future social feed for public videos)
+    match /apology_videos/{videoId} {
+      allow get: if isAuthenticated() &&
+        (isDocOwner() || resource.data.visibility == 'public');
+
+      allow list: if isAuthenticated() && (
+        (isDocOwner() && (request.query.limit == null || request.query.limit <= 100)) ||
+        (resource.data.visibility == 'public' && request.query.limit != null && request.query.limit <= 50)
+      );
+
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidApologyVideo(request.resource.data);
+
+      allow update: if isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) &&
+        isValidApologyVideo(request.resource.data);
+
+      allow delete: if isDocOwner();
+    }
+
+    // ===============================================================
+    // Default Deny Fallback
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

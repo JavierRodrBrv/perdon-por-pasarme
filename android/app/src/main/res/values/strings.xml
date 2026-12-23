@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Perdón por pasarme</string>
+    <string name="accessibility_service_label">Perdón por pasarme · Bloqueo</string>
+    <string name="accessibility_service_description">Detecta en tiempo real cuando abres una aplicación castigada para redirigirte a la pantalla de bloqueo de Perdón por pasarme.</string>
+    <string name="monitor_notification_channel_name">Vigilancia activa</string>
+    <string name="monitor_notification_title">Perdón por pasarme · Vigilancia activa</string>
+    <string name="monitor_notification_text">Supervisando el tiempo de uso diario de tus aplicaciones.</string>
+</resources>
