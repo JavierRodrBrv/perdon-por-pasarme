@@ -25,6 +25,7 @@ final class PreferencesSheet extends StatelessWidget {
     final permissionsBloc = context.read<PermissionsBloc>();
     return showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => MultiBlocProvider(
         providers: [
@@ -52,15 +53,19 @@ final class PreferencesSheet extends StatelessWidget {
           AppTokens.space12,
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTokens.maxContentWidth),
+          constraints: BoxConstraints(
+            maxWidth: AppTokens.maxContentWidth,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
           child: LiquidGlassContainer(
             elevated: true,
             blurSigma: AppTokens.blurSigmaStrong,
             padding: const EdgeInsets.all(AppTokens.space20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 Center(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -139,6 +144,7 @@ final class PreferencesSheet extends StatelessWidget {
                   label: Text(l10n.permissionsOpenShield),
                 ),
               ],
+            ),
             ),
           ),
         ),
