@@ -71,8 +71,6 @@ final class StatusPill extends StatelessWidget {
               child: Text(
                 label,
                 style: AppTextStyles.tabularLabel(textColor),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

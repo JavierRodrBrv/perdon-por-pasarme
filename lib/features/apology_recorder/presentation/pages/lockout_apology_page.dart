@@ -454,8 +454,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                                         widget.trigger.appLabel,
                                         displayDays,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
                                       style: AppTextStyles.tabularBody(
                                         AppColors.darkTextPrimary,
                                       ),
@@ -691,8 +690,7 @@ final class _TopLockoutBar extends StatelessWidget {
               Flexible(
                 child: Text(
                   pillText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.tabularBody(AppColors.darkTextPrimary),
                 ),
               ),

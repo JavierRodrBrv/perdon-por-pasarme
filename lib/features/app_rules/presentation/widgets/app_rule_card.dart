@@ -73,33 +73,24 @@ final class AppRuleCard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      rule.appLabel,
-                      style: textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppTokens.space4 - 2.0),
-                    Text(
-                      l10n.cardLimitPunishment(
-                        rule.dailyLimitMinutes,
-                        rule.punishmentDays,
-                      ),
-                      style: textTheme.bodyMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: Text(
+                  rule.appLabel,
+                  style: textTheme.titleMedium,
                 ),
               ),
               const SizedBox(width: AppTokens.space8),
               StatusPill(label: pillLabel, tone: pillTone),
             ],
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.space8),
+          Text(
+            l10n.cardLimitPunishment(
+              rule.dailyLimitMinutes,
+              rule.punishmentDays,
+            ),
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppTokens.space12),
           Row(
             children: [
               Expanded(

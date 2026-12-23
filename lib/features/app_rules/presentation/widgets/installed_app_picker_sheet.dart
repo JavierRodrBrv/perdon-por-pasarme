@@ -207,8 +207,6 @@ final class _InstalledAppTile extends StatelessWidget {
                   child: Text(
                     app.appLabel,
                     style: textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Icon(

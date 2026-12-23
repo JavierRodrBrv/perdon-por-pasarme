@@ -402,13 +402,12 @@ final class _DisciplineHeroCard extends StatelessWidget {
                 Divider(color: palette.divider),
                 const SizedBox(height: AppTokens.space8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Text(
                         l10n.homeApologiesThisMonth,
                         style: textTheme.bodyMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: AppTokens.space8),

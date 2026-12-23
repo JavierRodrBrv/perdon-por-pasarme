@@ -136,7 +136,6 @@ final class RuleEditorPage extends StatelessWidget {
                               startCaption: l10n.ruleDailyLimitValue(
                                 _sliderMinMinutes,
                               ),
-                              centerCaption: l10n.ruleExampleThirtyMin,
                               endCaption: l10n.ruleDailyLimitValue(
                                 _sliderMaxMinutes,
                               ),
@@ -157,7 +156,6 @@ final class RuleEditorPage extends StatelessWidget {
                               max: _sliderMaxDays.toDouble(),
                               divisions: _sliderDayDivisions,
                               startCaption: l10n.ruleMinOneDay,
-                              centerCaption: l10n.ruleExampleThreeDays,
                               endCaption: l10n.rulePunishmentDaysValue(
                                 _sliderMaxDays,
                               ),
@@ -325,16 +323,12 @@ final class _AppSelectorCard extends StatelessWidget {
                 Text(
                   hasApp ? appLabel! : l10n.ruleSelectApp,
                   style: textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (!hasApp) ...[
                   const SizedBox(height: AppTokens.space4 - 2.0),
                   Text(
                     l10n.ruleSelectAppHint,
                     style: textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ],
@@ -360,7 +354,6 @@ final class _SliderGlassCard extends StatelessWidget {
   final double max;
   final int divisions;
   final String startCaption;
-  final String centerCaption;
   final String endCaption;
   final ValueChanged<double> onChanged;
 
@@ -372,7 +365,6 @@ final class _SliderGlassCard extends StatelessWidget {
     required this.max,
     required this.divisions,
     required this.startCaption,
-    required this.centerCaption,
     required this.endCaption,
     required this.onChanged,
   });
@@ -391,6 +383,7 @@ final class _SliderGlassCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(title, style: textTheme.titleMedium)),
+              const SizedBox(width: AppTokens.space8),
               Text(
                 valueText,
                 style: AppTextStyles.tabularCounter(palette.textPrimary),
@@ -408,32 +401,8 @@ final class _SliderGlassCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Text(
-                  startCaption,
-                  style: textTheme.labelSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppTokens.space4),
-              Flexible(
-                child: Text(
-                  centerCaption,
-                  style: textTheme.labelSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppTokens.space4),
-              Flexible(
-                child: Text(
-                  endCaption,
-                  style: textTheme.labelSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              Text(startCaption, style: textTheme.labelSmall),
+              Text(endCaption, style: textTheme.labelSmall),
             ],
           ),
         ],

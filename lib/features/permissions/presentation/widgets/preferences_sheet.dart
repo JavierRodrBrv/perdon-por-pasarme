@@ -217,19 +217,20 @@ final class _ThemeSegmentedSelector extends StatelessWidget {
                           ),
                           const SizedBox(width: AppTokens.space4 + 2.0),
                           Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: currentMode == mode
-                                        ? palette.ctaForeground
-                                        : palette.textSecondary,
-                                    fontWeight: currentMode == mode
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                  ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: currentMode == mode
+                                          ? palette.ctaForeground
+                                          : palette.textSecondary,
+                                      fontWeight: currentMode == mode
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                    ),
+                              ),
                             ),
                           ),
                         ],

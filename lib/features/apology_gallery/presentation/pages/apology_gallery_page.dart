@@ -374,8 +374,6 @@ final class _ApologyGridCard extends StatelessWidget {
           Text(
             record.appLabel,
             style: textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: AppTokens.space4 - 2.0),
           Text(
@@ -384,8 +382,6 @@ final class _ApologyGridCard extends StatelessWidget {
               color: palette.textSecondary,
               fontFeatures: AppTextStyles.tabularFeatures,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: AppTokens.space8),
           StatusPill(
