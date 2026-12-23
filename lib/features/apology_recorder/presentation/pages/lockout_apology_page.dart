@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:perdon_por_pasarme/app/injection.dart';
 import 'package:perdon_por_pasarme/app/router/route_constants.dart';
 import 'package:perdon_por_pasarme/core/config/app_config.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
@@ -19,7 +20,9 @@ import 'package:perdon_por_pasarme/features/apology_recorder/domain/entities/apo
 import 'package:perdon_por_pasarme/features/apology_recorder/presentation/bloc/apology_recorder_bloc.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'package:video_player/video_player.dart';
 
 final class LockoutApologyPage extends StatefulWidget {
   final LockoutTrigger trigger;
@@ -36,12 +39,18 @@ final class LockoutApologyPage extends StatefulWidget {
 final class _LockoutApologyPageState extends State<LockoutApologyPage>
     with SingleTickerProviderStateMixin {
   static const Uuid _uuid = Uuid();
+  static const String _nextModePrefix = 'lockout_next_mode_';
+  static const String _modePlayback = 'playback';
+  static const String _modeRecord = 'record';
 
   late final AnimationController _pulseController;
   CameraController? _cameraController;
+  VideoPlayerController? _replayController;
   Timer? _countdownTimer;
   bool _isVideoRecording = false;
   bool _finishing = false;
+  bool _isReplayMode = false;
+  bool _replayReady = false;
 
   @override
   void initState() {
@@ -50,7 +59,70 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
       vsync: this,
       duration: AppTokens.motionPulse,
     )..repeat(reverse: true);
-    unawaited(_startAutomaticApologyFlow());
+    unawaited(_startLockoutFlow());
+  }
+
+  Future<void> _startLockoutFlow() async {
+    final previousRecord = _findLatestRecordForPackage();
+    final prefs = sl.isRegistered<SharedPreferences>()
+        ? sl<SharedPreferences>()
+        : null;
+    final key = '$_nextModePrefix${widget.trigger.packageName}';
+    final nextMode = prefs?.getString(key);
+
+    if (previousRecord != null && nextMode == _modePlayback) {
+      await prefs?.setString(key, _modeRecord);
+      await _startReplayReflectionMode(previousRecord);
+      return;
+    }
+
+    await _startAutomaticApologyFlow();
+  }
+
+  ApologyVideoRecord? _findLatestRecordForPackage() {
+    try {
+      final records = context.read<ApologyGalleryBloc>().state.records;
+      for (final record in records) {
+        if (record.packageName == widget.trigger.packageName) {
+          return record;
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  Future<void> _startReplayReflectionMode(ApologyVideoRecord record) async {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isReplayMode = true;
+      _replayReady = false;
+    });
+
+    final file = File(record.localFilePath);
+    if (!record.localFilePath.endsWith('.mp4') || !file.existsSync()) {
+      return;
+    }
+
+    try {
+      final controller = VideoPlayerController.file(file);
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.play();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _replayController = controller;
+        _replayReady = true;
+      });
+    } catch (_) {
+      // Fallback UI shown cleanly if local file cannot be decoded.
+    }
   }
 
   Future<void> _startAutomaticApologyFlow() async {
@@ -139,6 +211,17 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
       return;
     }
 
+    if (sl.isRegistered<SharedPreferences>()) {
+      await sl<SharedPreferences>().setString(
+        '$_nextModePrefix${widget.trigger.packageName}',
+        _modePlayback,
+      );
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     final now = DateTime.now();
     final remainingDays = widget.trigger.remainingDaysCeilAt(now);
     final record = ApologyVideoRecord(
@@ -191,7 +274,9 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
       if (!await apologiesDir.exists()) {
         await apologiesDir.create(recursive: true);
       }
-      final fallbackFile = File(p.join(apologiesDir.path, 'relapse_$recordId.log'));
+      final fallbackFile = File(
+        p.join(apologiesDir.path, 'relapse_$recordId.log'),
+      );
       await fallbackFile.writeAsString(
         '${widget.trigger.packageName}|${DateTime.now().toIso8601String()}',
       );
@@ -209,6 +294,10 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     if (controller != null) {
       unawaited(controller.dispose());
     }
+    final replay = _replayController;
+    if (replay != null) {
+      unawaited(replay.dispose());
+    }
     super.dispose();
   }
 
@@ -217,6 +306,10 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     final l10n = AppLocalizations.of(context);
     final remainingDays = widget.trigger.remainingDaysCeilAt(DateTime.now());
     final displayDays = remainingDays < 1 ? 1 : remainingDays;
+
+    if (_isReplayMode) {
+      return _buildReplayReflectionScaffold(context, l10n, displayDays);
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -239,23 +332,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                     controller: _cameraController,
                     cameraUnavailable: state.cameraUnavailable,
                   ),
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.viewfinderScrimTop,
-                            AppColors.transparent,
-                            AppColors.transparent,
-                            AppColors.viewfinderScrimBottom,
-                          ],
-                          stops: [0.0, 0.24, 0.54, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
+                  const _ViewfinderScrim(),
                   SafeArea(
                     child: Center(
                       child: ConstrainedBox(
@@ -297,6 +374,183 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     );
   }
 
+  Widget _buildReplayReflectionScaffold(
+    BuildContext context,
+    AppLocalizations l10n,
+    int displayDays,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+    final replay = _replayController;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.viewfinderSurface,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_replayReady && replay != null && replay.value.isInitialized)
+              FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: replay.value.size.width,
+                  height: replay.value.size.height,
+                  child: VideoPlayer(replay),
+                ),
+              )
+            else
+              ColoredBox(
+                color: AppColors.viewfinderSurface,
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.darkSubtleFill,
+                      border: Border.all(color: AppColors.darkHairlineBorder),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(AppTokens.space24),
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        size: 44.0,
+                        color: AppColors.darkTextPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const _ViewfinderScrim(),
+            SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTokens.maxContentWidth,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppTokens.space20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Column(
+                          children: [
+                            LiquidGlassContainer(
+                              forceDarkOptical: true,
+                              borderRadius: AppTokens.radiusPill,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space16,
+                                vertical: AppTokens.space12 - 2.0,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: AppTokens.iconSm - 2.0,
+                                    color: AppColors.darkVermilion,
+                                  ),
+                                  const SizedBox(width: AppTokens.space8),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.lockoutPillBlockedDays(
+                                        widget.trigger.appLabel,
+                                        displayDays,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.tabularBody(
+                                        AppColors.darkTextPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppTokens.space12),
+                            LiquidGlassContainer(
+                              forceDarkOptical: true,
+                              borderRadius: AppTokens.radiusPill,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.space16,
+                                vertical: AppTokens.space8,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.replay_rounded,
+                                    size: AppTokens.iconSm - 2.0,
+                                    color: AppColors.darkAmber,
+                                  ),
+                                  const SizedBox(width: AppTokens.space8),
+                                  Text(
+                                    l10n.lockoutReplayBadge,
+                                    style: AppTextStyles.recTimer(
+                                      AppColors.darkAmberText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        LiquidGlassContainer(
+                          forceDarkOptical: true,
+                          blurSigma: AppTokens.blurSigmaStrong,
+                          padding: const EdgeInsets.all(AppTokens.space20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.lockoutCannotAccess(
+                                  widget.trigger.appLabel,
+                                  displayDays,
+                                ),
+                                style: textTheme.labelLarge?.copyWith(
+                                  color: AppColors.darkTextSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppTokens.space8),
+                              Text(
+                                l10n.lockoutReplayTitle(
+                                  widget.trigger.appLabel,
+                                ),
+                                style: textTheme.titleLarge?.copyWith(
+                                  color: AppColors.darkTextPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: AppTokens.space8),
+                              Text(
+                                l10n.lockoutReplayWarning,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.darkAmberText,
+                                ),
+                              ),
+                              const SizedBox(height: AppTokens.space20),
+                              FilledButton(
+                                onPressed: () => _handleReturn(context),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.darkCtaBackground,
+                                  foregroundColor: AppColors.darkCtaForeground,
+                                ),
+                                child: Text(l10n.lockoutReplayAckAction),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _handleReturn(BuildContext context) {
     context.read<ApologyRecorderBloc>().add(const ApologyRecorderReset());
     if (context.canPop()) {
@@ -304,6 +558,31 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     } else {
       context.go(RoutePaths.control);
     }
+  }
+}
+
+final class _ViewfinderScrim extends StatelessWidget {
+  const _ViewfinderScrim();
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.viewfinderScrimTop,
+              AppColors.transparent,
+              AppColors.transparent,
+              AppColors.viewfinderScrimBottom,
+            ],
+            stops: [0.0, 0.24, 0.54, 1.0],
+          ),
+        ),
+      ),
+    );
   }
 }
 

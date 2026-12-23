@@ -120,6 +120,15 @@
   "lockoutDoneStatus": "Disculpa guardada. Acepta tu castigo y vuelve más fuerte.",
   "lockoutReturnAction": "Volver a Perdón por pasarme",
   "lockoutCameraUnavailable": "Cámara no disponible en este dispositivo; grabando registro de recaída.",
+  "lockoutReplayBadge": "TU ÚLTIMA DISCULPA",
+  "lockoutReplayTitle": "Ya pediste perdón por intentar abrir {appName}.",
+  "@lockoutReplayTitle": {
+    "placeholders": {
+      "appName": { "type": "String" }
+    }
+  },
+  "lockoutReplayWarning": "Mira tu vídeo y reflexiona. Si vuelves a intentarlo, se grabará otro vídeo de disculpa.",
+  "lockoutReplayAckAction": "Entendido, acepto mi castigo",
   "galleryTitle": "Mis disculpas",
   "gallerySubtitle": "Registro de recaídas",
   "galleryEmptyTitle": "Cero recaídas registradas",

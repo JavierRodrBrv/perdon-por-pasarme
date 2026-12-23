@@ -1,16 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:perdon_por_pasarme/app/router/route_constants.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_text_styles.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/ambient_canvas.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
-import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/bloc/app_rules_bloc.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/app_icon_avatar.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/installed_app_picker_sheet.dart';
@@ -197,17 +194,6 @@ final class RuleEditorPage extends StatelessWidget {
                                     )
                                   : Text(l10n.ruleSaveAction),
                             ),
-                            const SizedBox(height: AppTokens.space12),
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  _onSimulateLockoutPressed(context, state),
-                              icon: Icon(
-                                Icons.videocam_outlined,
-                                size: AppTokens.iconSm,
-                                color: palette.vermilionText,
-                              ),
-                              label: Text(l10n.ruleSimulateLockoutAction),
-                            ),
                             if (state.editingExistingRule &&
                                 state.draftPackageName != null) ...[
                               const SizedBox(height: AppTokens.space12),
@@ -281,32 +267,6 @@ final class RuleEditorPage extends StatelessWidget {
       return;
     }
     context.read<AppRulesBloc>().add(const AppRulesSaved());
-  }
-
-  void _onSimulateLockoutPressed(BuildContext context, AppRulesState state) {
-    final l10n = AppLocalizations.of(context);
-    if (!state.hasDraftApp) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.ruleSelectAppRequired)));
-      return;
-    }
-
-    if (state.editingExistingRule) {
-      context.read<AppRulesBloc>().add(
-        AppRulesManualLockoutTriggered(state.draftPackageName!),
-      );
-      return;
-    }
-
-    final trigger = LockoutTrigger(
-      packageName: state.draftPackageName!,
-      appLabel: state.draftAppLabel!,
-      lockedUntil: DateTime.now().add(
-        Duration(days: state.draftPunishmentDays),
-      ),
-    );
-    context.push(RoutePaths.lockout, extra: trigger);
   }
 }
 

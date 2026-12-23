@@ -9,7 +9,6 @@ import 'package:perdon_por_pasarme/core/design_system/widgets/ambient_canvas.dar
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/status_pill.dart';
 import 'package:perdon_por_pasarme/features/apology_gallery/presentation/bloc/apology_gallery_bloc.dart';
-import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/monitored_app_rule.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/bloc/app_rules_bloc.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/widgets/app_rule_card.dart';
@@ -234,17 +233,6 @@ final class HomeControlPage extends StatelessWidget {
     MonitoredAppRule rule,
     DateTime now,
   ) {
-    if (rule.isLockedAt(now)) {
-      final trigger = LockoutTrigger(
-        packageName: rule.packageName,
-        appLabel: rule.appLabel,
-        lockedUntil:
-            rule.lockedUntil ?? now.add(Duration(days: rule.punishmentDays)),
-      );
-      context.push(RoutePaths.lockout, extra: trigger);
-      return;
-    }
-
     context.read<AppRulesBloc>().add(AppRulesDraftInitialized(rule: rule));
     context.go(RoutePaths.rules);
   }

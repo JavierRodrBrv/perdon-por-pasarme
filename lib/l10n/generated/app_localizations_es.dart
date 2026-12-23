@@ -231,6 +231,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cámara no disponible en este dispositivo; grabando registro de recaída.';
 
   @override
+  String get lockoutReplayBadge => 'TU ÚLTIMA DISCULPA';
+
+  @override
+  String lockoutReplayTitle(String appName) {
+    return 'Ya pediste perdón por intentar abrir $appName.';
+  }
+
+  @override
+  String get lockoutReplayWarning =>
+      'Mira tu vídeo y reflexiona. Si vuelves a intentarlo, se grabará otro vídeo de disculpa.';
+
+  @override
+  String get lockoutReplayAckAction => 'Entendido, acepto mi castigo';
+
+  @override
   String get galleryTitle => 'Mis disculpas';
 
   @override

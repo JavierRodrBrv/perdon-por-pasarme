@@ -386,6 +386,30 @@ abstract class AppLocalizations {
   /// **'Cámara no disponible en este dispositivo; grabando registro de recaída.'**
   String get lockoutCameraUnavailable;
 
+  /// No description provided for @lockoutReplayBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'TU ÚLTIMA DISCULPA'**
+  String get lockoutReplayBadge;
+
+  /// No description provided for @lockoutReplayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya pediste perdón por intentar abrir {appName}.'**
+  String lockoutReplayTitle(String appName);
+
+  /// No description provided for @lockoutReplayWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'Mira tu vídeo y reflexiona. Si vuelves a intentarlo, se grabará otro vídeo de disculpa.'**
+  String get lockoutReplayWarning;
+
+  /// No description provided for @lockoutReplayAckAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido, acepto mi castigo'**
+  String get lockoutReplayAckAction;
+
   /// No description provided for @galleryTitle.
   ///
   /// In es, this message translates to:

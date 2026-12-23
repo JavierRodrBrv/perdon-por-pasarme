@@ -228,6 +228,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Camera unavailable on this device; logging relapse record.';
 
   @override
+  String get lockoutReplayBadge => 'YOUR LAST APOLOGY';
+
+  @override
+  String lockoutReplayTitle(String appName) {
+    return 'You already apologized for trying to open $appName.';
+  }
+
+  @override
+  String get lockoutReplayWarning =>
+      'Watch your video and reflect. If you try again, another apology video will be recorded.';
+
+  @override
+  String get lockoutReplayAckAction => 'Understood, I accept my lockout';
+
+  @override
   String get galleryTitle => 'My apologies';
 
   @override
