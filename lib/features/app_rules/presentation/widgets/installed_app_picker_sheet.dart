@@ -101,7 +101,8 @@ final class _InstalledAppPickerSheetState
                     buildWhen: (previous, current) =>
                         previous.installedApps != current.installedApps ||
                         previous.loadingInstalledApps !=
-                            current.loadingInstalledApps,
+                            current.loadingInstalledApps ||
+                        previous.rules != current.rules,
                     builder: (context, state) {
                       if (state.loadingInstalledApps &&
                           state.installedApps.isEmpty) {
@@ -113,10 +114,21 @@ final class _InstalledAppPickerSheetState
                         );
                       }
 
+                      final now = DateTime.now();
+                      final lockedPackages = state.rules
+                          .where((rule) => rule.isLockedAt(now))
+                          .map((rule) => rule.packageName)
+                          .toSet();
+                      final availableApps = state.installedApps
+                          .where(
+                            (app) => !lockedPackages.contains(app.packageName),
+                          )
+                          .toList(growable: false);
+
                       final normalizedQuery = _query.toLowerCase();
                       final filtered = normalizedQuery.isEmpty
-                          ? state.installedApps
-                          : state.installedApps
+                          ? availableApps
+                          : availableApps
                                 .where(
                                   (app) =>
                                       app.appLabel.toLowerCase().contains(

@@ -222,7 +222,7 @@ void main() {
 
   group('AppRulesFirebaseDataSourceImpl', () {
     test('no-ops cleanly when cloud is disabled', () async {
-      const dataSource = AppRulesFirebaseDataSourceImpl();
+      final dataSource = AppRulesFirebaseDataSourceImpl();
       expect(dataSource.isAvailable, isFalse);
       expect(await dataSource.fetchRules(), isEmpty);
       await dataSource.upsertRule(buildModel());
@@ -327,6 +327,9 @@ void main() {
       when(() => platformBridge.syncRulesToNative(any())).thenAnswer(
         (_) async => true,
       );
+      when(() => platformBridge.getNativeLockedRules()).thenAnswer(
+        (_) async => const <String, DateTime>{},
+      );
 
       repository = AppRulesRepositoryImpl(
         localDataSource: localDataSource,
@@ -376,6 +379,26 @@ void main() {
 
       final result = await repository.saveRule(buildModel().toEntity());
       expect(result.isSuccess, isTrue);
+    });
+
+    test('saveRule rejects overwriting an actively locked rule with LockoutActiveFailure', () async {
+      final lockedRule = buildModel(
+        packageName: 'com.miui.compass',
+        appLabel: 'Brújula',
+        lockedUntil: fixedNow.add(const Duration(days: 3)),
+      );
+      await localDataSource.upsertRule(lockedRule);
+
+      final attempt = buildModel(
+        packageName: 'com.miui.compass',
+        appLabel: 'Brújula',
+      ).toEntity();
+      final result = await repository.saveRule(attempt);
+
+      expect(result.isErr, isTrue);
+      expect(result.failureOrNull, isA<LockoutActiveFailure>());
+      final persisted = await localDataSource.getRules();
+      expect(persisted.first.lockedUntil, fixedNow.add(const Duration(days: 3)));
     });
 
     test('deleteRule deletes locally, syncs native, and attempts cloud delete', () async {
@@ -436,6 +459,36 @@ void main() {
       expect(synced[1].lockedUntil, isNull);
       expect(synced[2].lockedUntil, nativeLockedUntil);
       verify(() => platformBridge.syncRulesToNative(any())).called(1);
+    });
+
+    test('syncUsageAndEvaluateLockouts honors 1-minute grace period before locking', () async {
+      final ruleGrace = buildModel(
+        packageName: 'com.app.grace',
+        appLabel: 'GraceApp',
+      );
+      await localDataSource.saveRules([ruleGrace]);
+
+      when(() => platformBridge.getNativeLockedRules()).thenAnswer(
+        (_) async => const <String, DateTime>{},
+      );
+      when(() => platformBridge.getTodayUsageMinutes(any())).thenAnswer(
+        (_) async => const <String, int>{'com.app.grace': 30},
+      );
+
+      final duringGrace = await repository.syncUsageAndEvaluateLockouts();
+      expect(duringGrace.isSuccess, isTrue);
+      expect(duringGrace.valueOrNull!.first.lockedUntil, isNull);
+
+      when(() => platformBridge.getTodayUsageMinutes(any())).thenAnswer(
+        (_) async => const <String, int>{'com.app.grace': 31},
+      );
+
+      final afterGrace = await repository.syncUsageAndEvaluateLockouts();
+      expect(afterGrace.isSuccess, isTrue);
+      expect(
+        afterGrace.valueOrNull!.first.lockedUntil,
+        fixedNow.add(const Duration(days: 3)),
+      );
     });
 
     test('syncUsageAndEvaluateLockouts returns empty list when no local rules exist', () async {

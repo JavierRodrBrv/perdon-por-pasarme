@@ -16,14 +16,19 @@ abstract interface class AppRulesFirebaseDataSource {
 
 final class AppRulesFirebaseDataSourceImpl
     implements AppRulesFirebaseDataSource {
+  static final RegExp _sha256Pattern = RegExp(r'^[a-f0-9]{64}$');
+
   final FirebaseAuth? _auth;
   final FirebaseFirestore? _firestore;
   final bool _isCloudAvailable;
+  final Future<String?> Function()? _resolveDeviceId;
+  String? _cachedDeviceId;
 
-  const AppRulesFirebaseDataSourceImpl({
+  AppRulesFirebaseDataSourceImpl({
     this._auth,
     this._firestore,
     this._isCloudAvailable = false,
+    this._resolveDeviceId,
   });
 
   @override
@@ -37,7 +42,8 @@ final class AppRulesFirebaseDataSourceImpl
     }
     try {
       final uid = await _ensureAuthenticatedUid();
-      final snapshot = await _rulesCollection(uid).get();
+      final collection = await _rulesCollection(uid);
+      final snapshot = await collection.get();
       final rules = <MonitoredAppRuleModel>[];
       for (final doc in snapshot.docs) {
         try {
@@ -73,7 +79,8 @@ final class AppRulesFirebaseDataSourceImpl
     }
     try {
       final uid = await _ensureAuthenticatedUid();
-      await _rulesCollection(uid)
+      final collection = await _rulesCollection(uid);
+      await collection
           .doc(rule.packageName.trim())
           .set(rule.toFirestoreMap());
     } on AuthException {
@@ -106,7 +113,8 @@ final class AppRulesFirebaseDataSourceImpl
     }
     try {
       final uid = await _ensureAuthenticatedUid();
-      await _rulesCollection(uid).doc(normalizedPackage).delete();
+      final collection = await _rulesCollection(uid);
+      await collection.doc(normalizedPackage).delete();
     } on AuthException {
       rethrow;
     } on FirebaseAuthException catch (error) {
@@ -126,11 +134,40 @@ final class AppRulesFirebaseDataSourceImpl
     }
   }
 
-  CollectionReference<Map<String, Object?>> _rulesCollection(String uid) {
+  Future<CollectionReference<Map<String, Object?>>> _rulesCollection(
+    String uid,
+  ) async {
+    final deviceId = await _getValidDeviceId();
+    if (deviceId != null) {
+      return _firestore!
+          .collection(AppConfig.devicesCollection)
+          .doc(deviceId)
+          .collection(AppConfig.appRulesSubcollection);
+    }
     return _firestore!
         .collection(AppConfig.usersCollection)
         .doc(uid)
         .collection(AppConfig.appRulesSubcollection);
+  }
+
+  Future<String?> _getValidDeviceId() async {
+    if (_cachedDeviceId != null) {
+      return _cachedDeviceId;
+    }
+    final resolver = _resolveDeviceId;
+    if (resolver == null) {
+      return null;
+    }
+    try {
+      final raw = (await resolver())?.trim().toLowerCase();
+      if (raw != null && _sha256Pattern.hasMatch(raw)) {
+        _cachedDeviceId = raw;
+        return raw;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 
   Future<String> _ensureAuthenticatedUid() async {

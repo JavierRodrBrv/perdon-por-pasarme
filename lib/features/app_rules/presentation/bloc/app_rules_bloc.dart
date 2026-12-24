@@ -141,7 +141,9 @@ final class AppRulesBloc extends Bloc<AppRulesEvent, AppRulesState> {
       (failure) => emit(
         state.copyWith(
           status: AppRulesStatus.loaded,
-          feedbackType: AppRulesFeedbackType.error,
+          feedbackType: failure is LockoutActiveFailure
+              ? AppRulesFeedbackType.lockoutProtected
+              : AppRulesFeedbackType.error,
           errorMessage: failure.message,
         ),
       ),

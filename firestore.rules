@@ -33,6 +33,30 @@ rules_version = '2';
 //   - lockedUntil: timestamp or null (optional)
 //   - updatedAt: timestamp (required)
 //
+// Subcollection: devices/{deviceId}/app_rules
+// Document ID: {packageName} (Android package ID, 1..160 chars)
+// Path Constraint: {deviceId} must be a 64-character lowercase hex SHA-256 hash
+//   (`^[a-f0-9]{64}$`), providing 256-bit unguessable entropy so the same
+//   physical Android device can recover active punishments across uninstall/
+//   reinstall even when Firebase Anonymous Auth assigns a new UID.
+// Access:
+//   - read, create: any authenticated user knowing the valid 64-hex {deviceId}
+//   - update: authenticated + valid {deviceId} + schema valid + immutable
+//       `packageName` + anti-cheat lockout preservation (cannot clear or
+//       shorten an active `lockedUntil > request.time`)
+//   - delete: authenticated + valid {deviceId} + FORBIDDEN while an active
+//       lockout (`lockedUntil > request.time`) exists
+// Note: Parent `devices/{deviceId}` documents have no read/write rules and
+//   remain denied by default, preventing enumeration of device hashes.
+// Fields:
+//   - packageName: string (required, immutable, must equal {packageName}, 1..160 chars)
+//   - appLabel: string (required, 1..80 chars)
+//   - dailyLimitMinutes: int (required, 1..1440)
+//   - punishmentDays: int (required, 1..365)
+//   - usedTodayMinutes: int (required, 0..1440)
+//   - lockedUntil: timestamp or null (optional; monotonic while active)
+//   - updatedAt: timestamp (required)
+//
 // Collection: apology_videos
 // Document ID: {videoId} (client-generated UUID or auto-ID)
 // Access:
@@ -156,6 +180,28 @@ service cloud.firestore {
         );
     }
 
+    // Validate a 64-character lowercase hex SHA-256 device identifier
+    function isValidDeviceId(deviceId) {
+      return deviceId is string &&
+        deviceId.matches('^[a-f0-9]{64}$');
+    }
+
+    // Check whether an app rule document currently has an active (future) lockout
+    function hasActiveLockout(data) {
+      return 'lockedUntil' in data &&
+        data.lockedUntil is timestamp &&
+        data.lockedUntil > request.time;
+    }
+
+    // Ensure an active lockout cannot be cleared or shortened during an update
+    function preservesActiveLockout() {
+      return !hasActiveLockout(resource.data) || (
+        'lockedUntil' in request.resource.data &&
+        request.resource.data.lockedUntil is timestamp &&
+        request.resource.data.lockedUntil >= resource.data.lockedUntil
+      );
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update rules)
     // ===============================================================
@@ -254,6 +300,30 @@ service cloud.firestore {
           isValidAppRule(request.resource.data, packageName) &&
           areImmutableFieldsUnchanged(['packageName']);
         allow delete: if isOwner(userId);
+      }
+    }
+
+    // Device-scoped per-app blocking rules (survives uninstall/reinstall & Anonymous Auth UID reset)
+    match /devices/{deviceId} {
+      // Note: Direct read/write on `/devices/{deviceId}` is intentionally omitted (default deny)
+      // to prevent enumeration of device hashes.
+      match /app_rules/{packageName} {
+        allow read: if isAuthenticated() &&
+          isValidDeviceId(deviceId);
+
+        allow create: if isAuthenticated() &&
+          isValidDeviceId(deviceId) &&
+          isValidAppRule(request.resource.data, packageName);
+
+        allow update: if isAuthenticated() &&
+          isValidDeviceId(deviceId) &&
+          isValidAppRule(request.resource.data, packageName) &&
+          areImmutableFieldsUnchanged(['packageName']) &&
+          preservesActiveLockout();
+
+        allow delete: if isAuthenticated() &&
+          isValidDeviceId(deviceId) &&
+          !hasActiveLockout(resource.data);
       }
     }
 

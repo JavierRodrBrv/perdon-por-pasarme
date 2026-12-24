@@ -24,6 +24,8 @@ abstract interface class AndroidPlatformBridgeDataSource {
 
   Future<bool> startMonitoringService();
 
+  Future<String?> getDeviceId();
+
   Future<bool> shareApologyVideo({
     required String filePath,
     required String appLabel,
@@ -271,6 +273,19 @@ final class AndroidPlatformBridgeDataSourceImpl
         error.message ?? 'Failed to start Android monitoring service',
         code: error.code,
       );
+    }
+  }
+
+  @override
+  Future<String?> getDeviceId() async {
+    try {
+      final raw = await _methodChannel.invokeMethod<String>('getDeviceId');
+      final trimmed = raw?.trim();
+      return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
     }
   }
 

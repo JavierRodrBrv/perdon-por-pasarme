@@ -101,6 +101,57 @@ class MonitorForegroundService : Service() {
             setSound(null, null)
         }
         manager.createNotificationChannel(channel)
+
+        val warningChannel = NotificationChannel(
+            WARNING_NOTIFICATION_CHANNEL_ID,
+            getString(R.string.warning_notification_channel_name),
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = getString(R.string.warning_notification_channel_desc)
+            enableVibration(true)
+            setShowBadge(true)
+        }
+        manager.createNotificationChannel(warningChannel)
+    }
+
+    private fun showLimitWarningNotification(rule: NativeBlockRule) {
+        try {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            val launchIntent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            val notificationId =
+                WARNING_NOTIFICATION_ID_BASE + (rule.packageName.hashCode() and 0x0FFF)
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                notificationId,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val days = rule.punishmentDays.coerceAtLeast(1)
+            val title = getString(R.string.warning_notification_title, rule.appLabel)
+            val body = if (days == 1) {
+                getString(R.string.warning_notification_text_one_day)
+            } else {
+                getString(R.string.warning_notification_text, days)
+            }
+
+            val notification = Notification.Builder(this, WARNING_NOTIFICATION_CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            manager.notify(notificationId, notification)
+        } catch (_: Throwable) {
+            // Ignore OEM notification restrictions safely.
+        }
     }
 
     private fun buildNotification(): Notification {
@@ -212,7 +263,21 @@ class MonitorForegroundService : Service() {
 
             for (rule in unlockedRules) {
                 val usedMinutes = usageByPackage[rule.packageName] ?: 0
-                if (usedMinutes >= rule.dailyLimitMinutes) {
+                if (usedMinutes < rule.dailyLimitMinutes) {
+                    continue
+                }
+
+                val warnedAtMs = BlockerPreferences.getWarnedAtTodayMs(this, rule.packageName, now)
+                if (warnedAtMs == null) {
+                    // Always notify first and grant a full 60s grace period before locking.
+                    BlockerPreferences.markWarnedToday(this, rule.packageName, now)
+                    showLimitWarningNotification(rule)
+                    continue
+                }
+
+                val lockThreshold = rule.dailyLimitMinutes + BlockerPreferences.GRACE_PERIOD_MINUTES
+                val graceElapsed = (now - warnedAtMs) >= BlockerPreferences.GRACE_PERIOD_MS
+                if (usedMinutes >= lockThreshold && graceElapsed) {
                     val lockedUntil =
                         now + rule.punishmentDays.coerceAtLeast(1) * BlockerPreferences.MS_PER_DAY
                     BlockerPreferences.lockApp(this, rule.packageName, lockedUntil)
@@ -253,8 +318,10 @@ class MonitorForegroundService : Service() {
 
     companion object {
         private const val NOTIFICATION_CHANNEL_ID = "perdon_monitor_channel"
+        private const val WARNING_NOTIFICATION_CHANNEL_ID = "perdon_warning_channel"
         private const val NOTIFICATION_ID = 4102
         private const val RESTART_REQUEST_CODE = 4103
+        private const val WARNING_NOTIFICATION_ID_BASE = 4200
         private const val INITIAL_DELAY_MS = 1_500L
         private const val CHECK_INTERVAL_MS = 2_000L
         private const val FALLBACK_DEBOUNCE_MS = 1_200L

@@ -60,7 +60,8 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
     await tester.pumpWidget(const PerdonPorPasarmeApp());
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Control'), findsOneWidget);
     expect(find.text('Reglas'), findsOneWidget);

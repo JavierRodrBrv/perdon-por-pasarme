@@ -69,6 +69,7 @@ Future<void> configureDependencies({
       auth: firebaseAuth,
       firestore: firestore,
       isCloudAvailable: cloudEnabled,
+      resolveDeviceId: () => sl<AndroidPlatformBridgeDataSource>().getDeviceId(),
     ),
   );
   sl.registerLazySingleton<ApologyLocalDataSource>(

@@ -6,4 +6,9 @@
     <string name="monitor_notification_channel_name">Vigilancia activa</string>
     <string name="monitor_notification_title">Perdón por pasarme · Vigilancia activa</string>
     <string name="monitor_notification_text">Supervisando el tiempo de uso diario de tus aplicaciones.</string>
+    <string name="warning_notification_channel_name">Avisos de límite</string>
+    <string name="warning_notification_channel_desc">Te avisa con 1 minuto de margen antes de bloquear una aplicación.</string>
+    <string name="warning_notification_title">Límite alcanzado en %1$s</string>
+    <string name="warning_notification_text">Te queda 1 minuto de margen. Si sigues usándola, se bloqueará durante %1$d días.</string>
+    <string name="warning_notification_text_one_day">Te queda 1 minuto de margen. Si sigues usándola, se bloqueará durante 1 día.</string>
 </resources>

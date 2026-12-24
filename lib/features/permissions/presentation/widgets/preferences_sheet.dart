@@ -179,7 +179,7 @@ final class _ThemeSegmentedSelector extends StatelessWidget {
                             size: AppTokens.iconSm - 2.0,
                             color: currentMode == mode
                                 ? palette.ctaForeground
-                                : palette.textSecondary,
+                                : palette.textPrimary.withValues(alpha: 0.88),
                           ),
                           const SizedBox(width: AppTokens.space4 + 2.0),
                           Flexible(
@@ -191,7 +191,9 @@ final class _ThemeSegmentedSelector extends StatelessWidget {
                                     ?.copyWith(
                                       color: currentMode == mode
                                           ? palette.ctaForeground
-                                          : palette.textSecondary,
+                                          : palette.textPrimary.withValues(
+                                              alpha: 0.88,
+                                            ),
                                       fontWeight: currentMode == mode
                                           ? FontWeight.w600
                                           : FontWeight.w500,

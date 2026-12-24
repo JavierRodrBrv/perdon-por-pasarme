@@ -22,6 +22,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -45,6 +46,20 @@ class MainActivity : FlutterActivity() {
             lastDeliveredLockoutAtMs = System.currentTimeMillis()
             pendingLockout = payload
             clearLockoutExtras(intent)
+        }
+        requestNotificationPermissionIfNeeded()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_POST_NOTIFICATIONS
+                )
+            }
         }
     }
 
@@ -155,6 +170,10 @@ class MainActivity : FlutterActivity() {
 
             "startMonitoringService" -> {
                 result.success(MonitorForegroundService.start(applicationContext))
+            }
+
+            "getDeviceId" -> {
+                result.success(computeStableDeviceHash())
             }
 
             "shareApologyVideo" -> {
@@ -298,6 +317,21 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(BlockerPreferences.EXTRA_QUOTA_NOTICE)
     }
 
+    private fun computeStableDeviceHash(): String? {
+        return try {
+            val androidId = Settings.Secure.getString(
+                contentResolver,
+                Settings.Secure.ANDROID_ID
+            )?.trim()
+            if (androidId.isNullOrEmpty()) return null
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest("perdon_device_$androidId".toByteArray(Charsets.UTF_8))
+            digest.joinToString("") { byte -> "%02x".format(byte) }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun sanitizeFileSlug(raw: String): String {
         val normalized = raw.lowercase()
             .replace(Regex("[^a-z0-9]+"), "_")
@@ -409,5 +443,6 @@ class MainActivity : FlutterActivity() {
         private const val METHOD_CHANNEL = "com.perdonporpasarme/blocker"
         private const val EVENT_CHANNEL = "com.perdonporpasarme/lockout_events"
         private const val LOCKOUT_INTENT_DEBOUNCE_MS = 3_500L
+        private const val REQUEST_POST_NOTIFICATIONS = 4301
     }
 }

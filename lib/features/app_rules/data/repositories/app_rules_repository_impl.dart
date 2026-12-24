@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:perdon_por_pasarme/core/config/app_config.dart';
 import 'package:perdon_por_pasarme/core/domain/result.dart';
 import 'package:perdon_por_pasarme/core/error/error_mappers.dart';
 import 'package:perdon_por_pasarme/core/error/exceptions.dart';
@@ -53,6 +54,30 @@ final class AppRulesRepositoryImpl implements AppRulesRepository {
     MonitoredAppRule rule,
   ) async {
     try {
+      final now = _now();
+      final existingRules = await _localDataSource.getRules();
+      for (final existing in existingRules) {
+        if (existing.packageName == rule.packageName &&
+            existing.lockedUntil != null &&
+            now.isBefore(existing.lockedUntil!)) {
+          return const Err<MonitoredAppRule, Failure>(
+            LockoutActiveFailure(
+              'Cannot modify an app rule while a lockout is active',
+            ),
+          );
+        }
+      }
+
+      final nativeLockedMap = await _fetchNativeLockedRules();
+      final nativeLockedUntil = nativeLockedMap[rule.packageName];
+      if (nativeLockedUntil != null && now.isBefore(nativeLockedUntil)) {
+        return const Err<MonitoredAppRule, Failure>(
+          LockoutActiveFailure(
+            'Cannot modify an app rule while a native lockout is active',
+          ),
+        );
+      }
+
       final model = MonitoredAppRuleModel.fromEntity(rule);
       final saved = await _localDataSource.upsertRule(model);
       final allRules = await _localDataSource.getRules();
@@ -125,7 +150,7 @@ final class AppRulesRepositoryImpl implements AppRulesRepository {
         }
 
         if (effectiveLockedUntil == null &&
-            usedToday >= rule.dailyLimitMinutes) {
+            usedToday >= rule.dailyLimitMinutes + AppConfig.gracePeriodMinutes) {
           effectiveLockedUntil = now.add(Duration(days: rule.punishmentDays));
         }
 

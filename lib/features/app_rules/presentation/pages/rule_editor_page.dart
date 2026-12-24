@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perdon_por_pasarme/app/router/route_constants.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_text_styles.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
@@ -51,7 +53,11 @@ final class RuleEditorPage extends StatelessWidget {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(content: Text(message)));
             }
+            final saved = state.feedbackType == AppRulesFeedbackType.saved;
             context.read<AppRulesBloc>().add(const AppRulesFeedbackCleared());
+            if (saved) {
+              GoRouter.maybeOf(context)?.go(RoutePaths.control);
+            }
           },
           child: Center(
             child: ConstrainedBox(

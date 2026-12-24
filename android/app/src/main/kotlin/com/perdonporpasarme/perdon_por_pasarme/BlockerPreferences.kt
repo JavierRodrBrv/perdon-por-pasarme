@@ -5,6 +5,7 @@ import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Calendar
 
 data class NativeBlockRule(
     val packageName: String,
@@ -18,6 +19,7 @@ object BlockerPreferences {
     const val PREFS_NAME = "perdon_blocker_prefs"
     private const val KEY_RULES_JSON = "rules_json"
     private const val RULES_FILE_NAME = "perdon_blocker_rules.json"
+    private const val WARNINGS_FILE_NAME = "perdon_blocker_warnings.json"
 
     const val EXTRA_LOCKOUT_PACKAGE = "com.perdonporpasarme.EXTRA_LOCKOUT_PACKAGE"
     const val EXTRA_LOCKOUT_LABEL = "com.perdonporpasarme.EXTRA_LOCKOUT_LABEL"
@@ -25,24 +27,109 @@ object BlockerPreferences {
     const val EXTRA_QUOTA_NOTICE = "com.perdonporpasarme.EXTRA_QUOTA_NOTICE"
 
     const val MS_PER_DAY = 86_400_000L
+    const val GRACE_PERIOD_MINUTES = 1
+    const val GRACE_PERIOD_MS = 60_000L
 
     private val lock = Any()
 
     private fun rulesFile(context: Context): File =
         File(context.applicationContext.filesDir, RULES_FILE_NAME)
 
+    private fun warningsFile(context: Context): File =
+        File(context.applicationContext.filesDir, WARNINGS_FILE_NAME)
+
+    private fun dayKeyFor(nowMs: Long): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val year = cal.get(Calendar.YEAR)
+        val month = cal.get(Calendar.MONTH) + 1
+        val day = cal.get(Calendar.DAY_OF_MONTH)
+        return "$year-$month-$day"
+    }
+
+    fun getWarnedAtTodayMs(
+        context: Context,
+        packageName: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): Long? {
+        synchronized(lock) {
+            return try {
+                val file = warningsFile(context)
+                if (!file.exists()) return null
+                val obj = JSONObject(file.readText(Charsets.UTF_8))
+                val entry = obj.optJSONObject(packageName) ?: return null
+                if (entry.optString("day", "") != dayKeyFor(nowMs)) return null
+                entry.optLong("warnedAtMs", 0L).takeIf { it > 0L }
+            } catch (_: Throwable) {
+                null
+            }
+        }
+    }
+
+    fun markWarnedToday(
+        context: Context,
+        packageName: String,
+        nowMs: Long = System.currentTimeMillis()
+    ) {
+        synchronized(lock) {
+            try {
+                val today = dayKeyFor(nowMs)
+                val file = warningsFile(context)
+                val obj = if (file.exists()) {
+                    try {
+                        JSONObject(file.readText(Charsets.UTF_8))
+                    } catch (_: Throwable) {
+                        JSONObject()
+                    }
+                } else {
+                    JSONObject()
+                }
+                val entry = JSONObject().apply {
+                    put("day", today)
+                    put("warnedAtMs", nowMs)
+                }
+                obj.put(packageName, entry)
+                val temp = File(file.parentFile, "$WARNINGS_FILE_NAME.tmp")
+                temp.writeText(obj.toString(), Charsets.UTF_8)
+                if (!temp.renameTo(file)) {
+                    file.writeText(obj.toString(), Charsets.UTF_8)
+                    temp.delete()
+                }
+            } catch (_: Throwable) {
+                // Ignore warning persistence failures safely.
+            }
+        }
+    }
+
     fun saveRules(context: Context, rules: List<NativeBlockRule>) {
         synchronized(lock) {
             try {
+                val now = System.currentTimeMillis()
+                val activeExistingLockouts = HashMap<String, Long>()
+                for (existing in loadRules(context)) {
+                    val lockedUntil = existing.lockedUntilEpochMs
+                    if (lockedUntil != null && lockedUntil > now) {
+                        activeExistingLockouts[existing.packageName] = lockedUntil
+                    }
+                }
+
                 val array = JSONArray()
                 for (rule in rules) {
+                    val existingLock = activeExistingLockouts[rule.packageName]
+                    val incomingLock = rule.lockedUntilEpochMs
+                    val effectiveLock = when {
+                        existingLock != null && incomingLock != null ->
+                            maxOf(existingLock, incomingLock)
+                        existingLock != null -> existingLock
+                        else -> incomingLock
+                    }
+
                     val obj = JSONObject().apply {
                         put("packageName", rule.packageName)
                         put("appLabel", rule.appLabel)
                         put("dailyLimitMinutes", rule.dailyLimitMinutes)
                         put("punishmentDays", rule.punishmentDays)
-                        if (rule.lockedUntilEpochMs != null && rule.lockedUntilEpochMs > 0L) {
-                            put("lockedUntilEpochMs", rule.lockedUntilEpochMs)
+                        if (effectiveLock != null && effectiveLock > 0L) {
+                            put("lockedUntilEpochMs", effectiveLock)
                         } else {
                             put("lockedUntilEpochMs", JSONObject.NULL)
                         }

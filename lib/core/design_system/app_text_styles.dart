@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTextStyles {
+  static const String fontFamily = 'PlusJakartaSans';
+
   static const List<FontFeature> tabularFeatures = <FontFeature>[
     FontFeature.tabularFigures(),
   ];
@@ -11,6 +13,7 @@ abstract final class AppTextStyles {
   }) {
     return TextTheme(
       displayLarge: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 34.0,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.9,
@@ -18,6 +21,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       headlineMedium: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 24.0,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.5,
@@ -25,6 +29,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       titleLarge: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 19.0,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
@@ -32,6 +37,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       titleMedium: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 16.0,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
@@ -39,6 +45,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       bodyLarge: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 15.0,
         fontWeight: FontWeight.w400,
         letterSpacing: -0.1,
@@ -46,6 +53,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       bodyMedium: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 13.5,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.0,
@@ -53,6 +61,7 @@ abstract final class AppTextStyles {
         color: secondary,
       ),
       labelLarge: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
@@ -60,6 +69,7 @@ abstract final class AppTextStyles {
         color: primary,
       ),
       labelMedium: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 12.5,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.1,
@@ -67,6 +77,7 @@ abstract final class AppTextStyles {
         color: secondary,
       ),
       labelSmall: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 11.5,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.2,
@@ -78,6 +89,7 @@ abstract final class AppTextStyles {
 
   static TextStyle tabularHero(Color color) {
     return TextStyle(
+      fontFamily: fontFamily,
       fontSize: 34.0,
       fontWeight: FontWeight.w600,
       letterSpacing: -1.0,
@@ -89,6 +101,7 @@ abstract final class AppTextStyles {
 
   static TextStyle tabularCounter(Color color) {
     return TextStyle(
+      fontFamily: fontFamily,
       fontSize: 22.0,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.4,
@@ -100,6 +113,7 @@ abstract final class AppTextStyles {
 
   static TextStyle tabularBody(Color color) {
     return TextStyle(
+      fontFamily: fontFamily,
       fontSize: 14.0,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.1,
@@ -111,6 +125,7 @@ abstract final class AppTextStyles {
 
   static TextStyle tabularLabel(Color color) {
     return TextStyle(
+      fontFamily: fontFamily,
       fontSize: 12.0,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.15,
@@ -122,6 +137,7 @@ abstract final class AppTextStyles {
 
   static TextStyle recTimer(Color color) {
     return TextStyle(
+      fontFamily: fontFamily,
       fontSize: 15.0,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.6,
