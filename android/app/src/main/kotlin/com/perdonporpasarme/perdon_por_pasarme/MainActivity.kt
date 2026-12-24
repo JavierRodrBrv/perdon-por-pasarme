@@ -176,6 +176,28 @@ class MainActivity : FlutterActivity() {
                 result.success(computeStableDeviceHash())
             }
 
+            "getAppVersion" -> {
+                result.success(resolveAppVersion())
+            }
+
+            "installApk" -> {
+                val filePath = call.argument<String>("filePath")?.trim()
+                if (filePath.isNullOrEmpty()) {
+                    result.error("INVALID_ARGUMENT", "filePath is required", null)
+                } else {
+                    handleInstallApk(filePath, result)
+                }
+            }
+
+            "openExternalUrl" -> {
+                val url = call.argument<String>("url")?.trim()
+                if (url.isNullOrEmpty()) {
+                    result.success(false)
+                } else {
+                    result.success(openExternalUrl(url))
+                }
+            }
+
             "shareApologyVideo" -> {
                 val filePath = call.argument<String>("filePath")?.trim()
                 val appLabel = call.argument<String>("appLabel")?.trim().orEmpty()
@@ -315,6 +337,83 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(BlockerPreferences.EXTRA_LOCKOUT_LABEL)
         intent.removeExtra(BlockerPreferences.EXTRA_LOCKED_UNTIL)
         intent.removeExtra(BlockerPreferences.EXTRA_QUOTA_NOTICE)
+    }
+
+    private fun resolveAppVersion(): String {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(
+                    packageName,
+                    PackageManager.PackageInfoFlags.of(0L)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            info.versionName?.trim().takeUnless { it.isNullOrEmpty() } ?: "1.0.0"
+        } catch (_: Throwable) {
+            "1.0.0"
+        }
+    }
+
+    private fun handleInstallApk(filePath: String, result: MethodChannel.Result) {
+        val apkFile = File(filePath)
+        if (!apkFile.exists() || !apkFile.isFile) {
+            result.error("FILE_NOT_FOUND", "APK file does not exist: $filePath", null)
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            try {
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(settingsIntent)
+                result.success(false)
+            } catch (e: Exception) {
+                result.error("PERMISSION_INTENT_FAILED", e.localizedMessage, null)
+            }
+            return
+        }
+
+        try {
+            val apkUri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                )
+            }
+            startActivity(installIntent)
+            result.success(true)
+        } catch (e: Exception) {
+            result.error(
+                "INSTALL_FAILED",
+                e.localizedMessage ?: "Failed to launch APK installer",
+                null
+            )
+        }
+    }
+
+    private fun openExternalUrl(url: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun computeStableDeviceHash(): String? {

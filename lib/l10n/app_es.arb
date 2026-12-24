@@ -225,5 +225,25 @@
   "galleryDownloadSuccess": "Vídeo guardado en la galería del dispositivo.",
   "galleryActionFailed": "No se pudo completar la acción con este vídeo.",
   "permissionsAllGranted": "Todos los permisos activos",
-  "permissionsOpenShield": "Permisos de la aplicación"
+  "permissionsOpenShield": "Permisos de la aplicación",
+  "updateCheckAction": "Buscar actualizaciones",
+  "updateChecking": "Comprobando actualizaciones…",
+  "updateUpToDate": "Ya tienes la última versión instalada.",
+  "updateAvailableTitle": "Nueva versión disponible",
+  "updateVersionTransition": "v{current} → v{latest}",
+  "@updateVersionTransition": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "latest": { "type": "String" }
+    }
+  },
+  "updateReleaseNotesLabel": "Novedades",
+  "updateDefaultNotes": "Mejoras de rendimiento, estabilidad y correcciones.",
+  "updateDownloading": "Descargando actualización…",
+  "updatePermissionNeeded": "Activa «Instalar apps desconocidas» para Perdón por pasarme y vuelve a pulsar Instalar.",
+  "updateDownloadError": "No se pudo descargar automáticamente. Puedes abrir la release en GitHub.",
+  "updateActionNow": "Actualizar ahora",
+  "updateActionInstallAgain": "Instalar actualización",
+  "updateActionOpenGithub": "Abrir en GitHub",
+  "updateActionLater": "Más tarde"
 }

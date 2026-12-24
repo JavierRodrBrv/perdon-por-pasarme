@@ -117,5 +117,19 @@
   "galleryDownloadSuccess": "Video saved to your device gallery.",
   "galleryActionFailed": "Could not complete this action for the video.",
   "permissionsAllGranted": "All permissions active",
-  "permissionsOpenShield": "App permissions"
+  "permissionsOpenShield": "App permissions",
+  "updateCheckAction": "Check for updates",
+  "updateChecking": "Checking for updates…",
+  "updateUpToDate": "You already have the latest version installed.",
+  "updateAvailableTitle": "New version available",
+  "updateVersionTransition": "v{current} → v{latest}",
+  "updateReleaseNotesLabel": "What's new",
+  "updateDefaultNotes": "Performance improvements, stability and bug fixes.",
+  "updateDownloading": "Downloading update…",
+  "updatePermissionNeeded": "Enable 'Install unknown apps' for Perdón por pasarme and tap Install again.",
+  "updateDownloadError": "Could not download automatically. You can open the release on GitHub.",
+  "updateActionNow": "Update now",
+  "updateActionInstallAgain": "Install update",
+  "updateActionOpenGithub": "Open on GitHub",
+  "updateActionLater": "Later"
 }

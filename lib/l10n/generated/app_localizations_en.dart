@@ -487,4 +487,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsOpenShield => 'App permissions';
+
+  @override
+  String get updateCheckAction => 'Check for updates';
+
+  @override
+  String get updateChecking => 'Checking for updates…';
+
+  @override
+  String get updateUpToDate => 'You already have the latest version installed.';
+
+  @override
+  String get updateAvailableTitle => 'New version available';
+
+  @override
+  String updateVersionTransition(String current, String latest) {
+    return 'v$current → v$latest';
+  }
+
+  @override
+  String get updateReleaseNotesLabel => 'What\'s new';
+
+  @override
+  String get updateDefaultNotes =>
+      'Performance improvements, stability and bug fixes.';
+
+  @override
+  String get updateDownloading => 'Downloading update…';
+
+  @override
+  String get updatePermissionNeeded =>
+      'Enable \'Install unknown apps\' for Perdón por pasarme and tap Install again.';
+
+  @override
+  String get updateDownloadError =>
+      'Could not download automatically. You can open the release on GitHub.';
+
+  @override
+  String get updateActionNow => 'Update now';
+
+  @override
+  String get updateActionInstallAgain => 'Install update';
+
+  @override
+  String get updateActionOpenGithub => 'Open on GitHub';
+
+  @override
+  String get updateActionLater => 'Later';
 }

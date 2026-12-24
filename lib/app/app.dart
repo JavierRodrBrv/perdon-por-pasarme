@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,8 @@ import 'package:perdon_por_pasarme/features/apology_recorder/presentation/bloc/a
 import 'package:perdon_por_pasarme/features/app_rules/data/datasources/app_rules_firebase_data_source.dart';
 import 'package:perdon_por_pasarme/features/app_rules/presentation/bloc/app_rules_bloc.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/bloc/permissions_bloc.dart';
+import 'package:perdon_por_pasarme/features/updates/domain/repositories/app_update_repository.dart';
+import 'package:perdon_por_pasarme/features/updates/presentation/widgets/app_update_dialog.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 
 final class PerdonPorPasarmeApp extends StatefulWidget {
@@ -30,6 +34,28 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
   late final ApologyGalleryBloc _apologyGalleryBloc;
   late final GoRouter _router;
   bool _showSplash = true;
+  bool _updateChecked = false;
+
+  Future<void> _checkForUpdatesSilently() async {
+    if (_updateChecked || !sl.isRegistered<AppUpdateRepository>()) {
+      return;
+    }
+    _updateChecked = true;
+    final repo = sl<AppUpdateRepository>();
+    final result = await repo.checkForUpdate();
+    if (!mounted) {
+      return;
+    }
+    final info = result.valueOrNull;
+    if (info == null) {
+      return;
+    }
+    final navContext = _router.routerDelegate.navigatorKey.currentContext;
+    if (navContext == null || !navContext.mounted) {
+      return;
+    }
+    await showAppUpdateDialog(navContext, info: info, repository: repo);
+  }
 
   @override
   void initState() {
@@ -130,6 +156,7 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
                         onFinished: () {
                           if (mounted) {
                             setState(() => _showSplash = false);
+                            unawaited(_checkForUpdatesSilently());
                           }
                         },
                       ),

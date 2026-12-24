@@ -805,6 +805,90 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Permisos de la aplicación'**
   String get permissionsOpenShield;
+
+  /// No description provided for @updateCheckAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar actualizaciones'**
+  String get updateCheckAction;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobando actualizaciones…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya tienes la última versión instalada.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva versión disponible'**
+  String get updateAvailableTitle;
+
+  /// No description provided for @updateVersionTransition.
+  ///
+  /// In es, this message translates to:
+  /// **'v{current} → v{latest}'**
+  String updateVersionTransition(String current, String latest);
+
+  /// No description provided for @updateReleaseNotesLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Novedades'**
+  String get updateReleaseNotesLabel;
+
+  /// No description provided for @updateDefaultNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mejoras de rendimiento, estabilidad y correcciones.'**
+  String get updateDefaultNotes;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargando actualización…'**
+  String get updateDownloading;
+
+  /// No description provided for @updatePermissionNeeded.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa «Instalar apps desconocidas» para Perdón por pasarme y vuelve a pulsar Instalar.'**
+  String get updatePermissionNeeded;
+
+  /// No description provided for @updateDownloadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo descargar automáticamente. Puedes abrir la release en GitHub.'**
+  String get updateDownloadError;
+
+  /// No description provided for @updateActionNow.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar ahora'**
+  String get updateActionNow;
+
+  /// No description provided for @updateActionInstallAgain.
+  ///
+  /// In es, this message translates to:
+  /// **'Instalar actualización'**
+  String get updateActionInstallAgain;
+
+  /// No description provided for @updateActionOpenGithub.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en GitHub'**
+  String get updateActionOpenGithub;
+
+  /// No description provided for @updateActionLater.
+  ///
+  /// In es, this message translates to:
+  /// **'Más tarde'**
+  String get updateActionLater;
 }
 
 class _AppLocalizationsDelegate

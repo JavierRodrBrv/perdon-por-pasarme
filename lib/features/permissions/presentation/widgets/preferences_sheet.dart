@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perdon_por_pasarme/app/injection.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/theme_cubit.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/bloc/permissions_bloc.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/widgets/permissions_sheet.dart';
+import 'package:perdon_por_pasarme/features/updates/domain/repositories/app_update_repository.dart';
+import 'package:perdon_por_pasarme/features/updates/presentation/widgets/app_update_dialog.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 
 final class PreferencesSheet extends StatelessWidget {
@@ -109,11 +114,82 @@ final class PreferencesSheet extends StatelessWidget {
                   icon: const Icon(Icons.shield_outlined, size: AppTokens.iconSm),
                   label: Text(l10n.permissionsOpenShield),
                 ),
+                const SizedBox(height: AppTokens.space12),
+                const _ManualUpdateCheckButton(),
               ],
             ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+final class _ManualUpdateCheckButton extends StatefulWidget {
+  const _ManualUpdateCheckButton();
+
+  @override
+  State<_ManualUpdateCheckButton> createState() =>
+      _ManualUpdateCheckButtonState();
+}
+
+final class _ManualUpdateCheckButtonState
+    extends State<_ManualUpdateCheckButton> {
+  bool _checking = false;
+
+  Future<void> _onCheckPressed() async {
+    if (_checking || !sl.isRegistered<AppUpdateRepository>()) {
+      return;
+    }
+    setState(() => _checking = true);
+    final repo = sl<AppUpdateRepository>();
+    final result = await repo.checkForUpdate(ignoreDismissed: true);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _checking = false);
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    await result.fold(
+      (_) async {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.genericError)));
+      },
+      (info) async {
+        if (info == null) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.updateUpToDate)));
+          return;
+        }
+        await showAppUpdateDialog(context, info: info, repository: repo);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+
+    return OutlinedButton.icon(
+      onPressed: _checking ? null : () => unawaited(_onCheckPressed()),
+      icon: _checking
+          ? SizedBox(
+              width: 16.0,
+              height: 16.0,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.0,
+                color: palette.textPrimary,
+              ),
+            )
+          : const Icon(Icons.system_update_rounded, size: AppTokens.iconSm),
+      label: Text(
+        _checking ? l10n.updateChecking : l10n.updateCheckAction,
+        textAlign: TextAlign.center,
       ),
     );
   }

@@ -32,6 +32,8 @@ import 'package:perdon_por_pasarme/features/permissions/domain/repositories/perm
 import 'package:perdon_por_pasarme/features/permissions/domain/usecases/get_permissions_status_usecase.dart';
 import 'package:perdon_por_pasarme/features/permissions/domain/usecases/open_permission_settings_usecase.dart';
 import 'package:perdon_por_pasarme/features/permissions/presentation/bloc/permissions_bloc.dart';
+import 'package:perdon_por_pasarme/features/updates/data/repositories/github_app_update_repository.dart';
+import 'package:perdon_por_pasarme/features/updates/domain/repositories/app_update_repository.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -103,6 +105,9 @@ Future<void> configureDependencies({
       localDataSource: sl<ApologyLocalDataSource>(),
       firebaseDataSource: sl<ApologyFirebaseDataSource>(),
     ),
+  );
+  sl.registerLazySingleton<AppUpdateRepository>(
+    () => GithubAppUpdateRepository(sharedPreferences: sl<SharedPreferences>()),
   );
 
   // UseCases - Permissions
