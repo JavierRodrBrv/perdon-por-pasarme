@@ -493,6 +493,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsOpenShield => 'App permissions';
 
   @override
+  String get permissionsXiaomiTitle => 'Autostart (Xiaomi)';
+
+  @override
+  String get permissionsXiaomiDesc =>
+      'Enable Autostart so MIUI does not stop the blocker when clearing recent apps.';
+
+  @override
   String get updateCheckAction => 'Check for updates';
 
   @override

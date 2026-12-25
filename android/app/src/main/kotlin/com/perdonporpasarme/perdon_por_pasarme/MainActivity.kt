@@ -1,6 +1,7 @@
 package com.perdonporpasarme.perdon_por_pasarme
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -40,7 +41,6 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MonitorForegroundService.dismissOverlay(this)
         extractLockoutPayload(intent)?.let { payload ->
             val pkg = payload["packageName"] as? String
             lastDeliveredLockoutPkg = pkg
@@ -260,12 +260,27 @@ class MainActivity : FlutterActivity() {
             "overlay" to overlayGranted,
             "batteryOptimizationIgnored" to batteryIgnored,
             "camera" to cameraGranted,
-            "microphone" to microphoneGranted
+            "microphone" to microphoneGranted,
+            "isXiaomiFamily" to isXiaomiDevice()
         )
+    }
+
+    private fun isXiaomiDevice(): Boolean {
+        val manufacturer = Build.MANUFACTURER?.lowercase().orEmpty()
+        val brand = Build.BRAND?.lowercase().orEmpty()
+        return manufacturer.contains("xiaomi") ||
+            manufacturer.contains("redmi") ||
+            manufacturer.contains("poco") ||
+            brand.contains("xiaomi") ||
+            brand.contains("redmi") ||
+            brand.contains("poco")
     }
 
     private fun openPermissionSettings(permission: String?): Boolean {
         val packageUri = Uri.parse("package:$packageName")
+        if (permission == "oemBackground") {
+            return openXiaomiBackgroundSettings(packageUri)
+        }
         val primaryIntent: Intent = when (permission) {
             "usageStats" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -283,6 +298,26 @@ class MainActivity : FlutterActivity() {
 
         return tryStartSettingsIntent(primaryIntent) ||
             (fallbackIntent != null && tryStartSettingsIntent(fallbackIntent))
+    }
+
+    private fun openXiaomiBackgroundSettings(packageUri: Uri): Boolean {
+        val miuiAutostart = Intent().apply {
+            component = ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"
+            )
+        }
+        val miuiOtherPerms = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+            setClassName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.permissions.PermissionsEditorActivity"
+            )
+            putExtra("extra_pkgname", packageName)
+        }
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        return tryStartSettingsIntent(miuiAutostart) ||
+            tryStartSettingsIntent(miuiOtherPerms) ||
+            tryStartSettingsIntent(appDetails)
     }
 
     private fun tryStartSettingsIntent(intent: Intent): Boolean {

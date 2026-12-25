@@ -7,6 +7,7 @@ enum AndroidPermissionType {
   battery,
   camera,
   microphone,
+  oemBackground,
 }
 
 final class AndroidPermissionsStatus extends Equatable {
@@ -16,6 +17,7 @@ final class AndroidPermissionsStatus extends Equatable {
   final bool batteryOptimizationIgnored;
   final bool camera;
   final bool microphone;
+  final bool isXiaomiFamily;
 
   const AndroidPermissionsStatus({
     required this.usageStats,
@@ -24,6 +26,7 @@ final class AndroidPermissionsStatus extends Equatable {
     required this.batteryOptimizationIgnored,
     required this.camera,
     required this.microphone,
+    this.isXiaomiFamily = false,
   });
 
   const AndroidPermissionsStatus.allDenied()
@@ -32,7 +35,8 @@ final class AndroidPermissionsStatus extends Equatable {
         overlay = false,
         batteryOptimizationIgnored = false,
         camera = false,
-        microphone = false;
+        microphone = false,
+        isXiaomiFamily = false;
 
   bool get allGranted =>
       usageStats &&
@@ -62,6 +66,7 @@ final class AndroidPermissionsStatus extends Equatable {
       AndroidPermissionType.battery => batteryOptimizationIgnored,
       AndroidPermissionType.camera => camera,
       AndroidPermissionType.microphone => microphone,
+      AndroidPermissionType.oemBackground => true,
     };
   }
 
@@ -72,6 +77,7 @@ final class AndroidPermissionsStatus extends Equatable {
     bool? batteryOptimizationIgnored,
     bool? camera,
     bool? microphone,
+    bool? isXiaomiFamily,
   }) {
     return AndroidPermissionsStatus(
       usageStats: usageStats ?? this.usageStats,
@@ -81,6 +87,7 @@ final class AndroidPermissionsStatus extends Equatable {
           batteryOptimizationIgnored ?? this.batteryOptimizationIgnored,
       camera: camera ?? this.camera,
       microphone: microphone ?? this.microphone,
+      isXiaomiFamily: isXiaomiFamily ?? this.isXiaomiFamily,
     );
   }
 
@@ -92,5 +99,6 @@ final class AndroidPermissionsStatus extends Equatable {
     batteryOptimizationIgnored,
     camera,
     microphone,
+    isXiaomiFamily,
   ];
 }

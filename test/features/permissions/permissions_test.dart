@@ -29,7 +29,11 @@ void main() {
       expect(denied.allGranted, isFalse);
       expect(denied.missingCount, 6);
       for (final type in AndroidPermissionType.values) {
-        expect(denied.isGranted(type), isFalse);
+        if (type == AndroidPermissionType.oemBackground) {
+          expect(denied.isGranted(type), isTrue);
+        } else {
+          expect(denied.isGranted(type), isFalse);
+        }
       }
 
       final partial = denied.copyWith(usageStats: true, camera: true);
@@ -267,6 +271,7 @@ void main() {
         'battery',
         'camera',
         'microphone',
+        'oemBackground',
       ]);
     });
   });

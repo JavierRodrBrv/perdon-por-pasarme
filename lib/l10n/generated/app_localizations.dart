@@ -812,6 +812,18 @@ abstract class AppLocalizations {
   /// **'Permisos de la aplicación'**
   String get permissionsOpenShield;
 
+  /// No description provided for @permissionsXiaomiTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio automático (Xiaomi)'**
+  String get permissionsXiaomiTitle;
+
+  /// No description provided for @permissionsXiaomiDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa Inicio automático para que MIUI no detenga el bloqueo al limpiar recientes.'**
+  String get permissionsXiaomiDesc;
+
   /// No description provided for @updateCheckAction.
   ///
   /// In es, this message translates to:

@@ -15,8 +15,10 @@ import 'package:perdon_por_pasarme/core/design_system/app_colors.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_text_styles.dart';
 import 'package:perdon_por_pasarme/core/design_system/app_tokens.dart';
 import 'package:perdon_por_pasarme/core/design_system/widgets/liquid_glass_container.dart';
+import 'package:perdon_por_pasarme/core/usecases/usecase.dart';
 import 'package:perdon_por_pasarme/features/apology_gallery/presentation/bloc/apology_gallery_bloc.dart';
 import 'package:perdon_por_pasarme/features/apology_recorder/domain/entities/apology_video_record.dart';
+import 'package:perdon_por_pasarme/features/apology_recorder/domain/usecases/get_apology_records_usecase.dart';
 import 'package:perdon_por_pasarme/features/apology_recorder/presentation/bloc/apology_recorder_bloc.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
@@ -66,7 +68,10 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
       return;
     }
 
-    final previousRecord = _findLatestRecordForPackage();
+    final previousRecord = await _findLatestRecordForPackage();
+    if (!mounted) {
+      return;
+    }
     final prefs = sl.isRegistered<SharedPreferences>()
         ? sl<SharedPreferences>()
         : null;
@@ -82,7 +87,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     await _startAutomaticApologyFlow();
   }
 
-  ApologyVideoRecord? _findLatestRecordForPackage() {
+  Future<ApologyVideoRecord?> _findLatestRecordForPackage() async {
     try {
       final records = context.read<ApologyGalleryBloc>().state.records;
       for (final record in records) {
@@ -91,7 +96,19 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
         }
       }
     } catch (_) {
-      return null;
+      // Fall back to direct repository query below.
+    }
+
+    if (sl.isRegistered<GetApologyRecordsUseCase>()) {
+      final result = await sl<GetApologyRecordsUseCase>()(const NoParams());
+      final loaded = result.valueOrNull;
+      if (loaded != null) {
+        for (final record in loaded) {
+          if (record.packageName == widget.trigger.packageName) {
+            return record;
+          }
+        }
+      }
     }
     return null;
   }

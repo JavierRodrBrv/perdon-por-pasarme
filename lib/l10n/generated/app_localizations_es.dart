@@ -496,6 +496,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get permissionsOpenShield => 'Permisos de la aplicación';
 
   @override
+  String get permissionsXiaomiTitle => 'Inicio automático (Xiaomi)';
+
+  @override
+  String get permissionsXiaomiDesc =>
+      'Activa Inicio automático para que MIUI no detenga el bloqueo al limpiar recientes.';
+
+  @override
   String get updateCheckAction => 'Buscar actualizaciones';
 
   @override

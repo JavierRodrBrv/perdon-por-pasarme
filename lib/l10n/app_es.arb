@@ -227,6 +227,8 @@
   "galleryActionFailed": "No se pudo completar la acción con este vídeo.",
   "permissionsAllGranted": "Todos los permisos activos",
   "permissionsOpenShield": "Permisos de la aplicación",
+  "permissionsXiaomiTitle": "Inicio automático (Xiaomi)",
+  "permissionsXiaomiDesc": "Activa Inicio automático para que MIUI no detenga el bloqueo al limpiar recientes.",
   "updateCheckAction": "Buscar actualizaciones",
   "updateChecking": "Comprobando actualizaciones…",
   "updateUpToDate": "Ya tienes la última versión instalada.",

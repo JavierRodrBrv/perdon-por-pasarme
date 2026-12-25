@@ -69,6 +69,7 @@ final class AndroidPlatformBridgeDataSourceImpl
         batteryOptimizationIgnored: raw['batteryOptimizationIgnored'] == true,
         camera: raw['camera'] == true,
         microphone: raw['microphone'] == true,
+        isXiaomiFamily: raw['isXiaomiFamily'] == true,
       );
     } on MissingPluginException catch (error) {
       throw PlatformBridgeException(
@@ -380,6 +381,7 @@ final class AndroidPlatformBridgeDataSourceImpl
       AndroidPermissionType.battery => 'battery',
       AndroidPermissionType.camera => 'camera',
       AndroidPermissionType.microphone => 'microphone',
+      AndroidPermissionType.oemBackground => 'oemBackground',
     };
   }
 

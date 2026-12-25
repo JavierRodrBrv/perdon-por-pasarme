@@ -119,6 +119,8 @@
   "galleryActionFailed": "Could not complete this action for the video.",
   "permissionsAllGranted": "All permissions active",
   "permissionsOpenShield": "App permissions",
+  "permissionsXiaomiTitle": "Autostart (Xiaomi)",
+  "permissionsXiaomiDesc": "Enable Autostart so MIUI does not stop the blocker when clearing recent apps.",
   "updateCheckAction": "Check for updates",
   "updateChecking": "Checking for updates…",
   "updateUpToDate": "You already have the latest version installed.",

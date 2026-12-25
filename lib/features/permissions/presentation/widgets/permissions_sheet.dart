@@ -119,6 +119,18 @@ final class PermissionsSheet extends StatelessWidget {
                       }
                     },
                   ),
+                  if (status.isXiaomiFamily)
+                    _PermissionStepItem(
+                      icon: Icons.bolt_rounded,
+                      title: l10n.permissionsXiaomiTitle,
+                      description: l10n.permissionsXiaomiDesc,
+                      granted: false,
+                      onConfigure: () => context.read<PermissionsBloc>().add(
+                        const PermissionSettingRequested(
+                          AndroidPermissionType.oemBackground,
+                        ),
+                      ),
+                    ),
                 ];
 
                 return Column(
