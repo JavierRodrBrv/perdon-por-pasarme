@@ -48,6 +48,7 @@
   "lockoutSavingStatus": "Saving locally and syncing to cloud…",
   "lockoutDoneStatus": "Apology saved. Honor your commitment.",
   "lockoutReturnAction": "Return to Perdón por pasarme",
+  "lockoutExitHomeAction": "Exit to Home",
   "lockoutCameraUnavailable": "Camera unavailable on this device; logging relapse record.",
   "lockoutReplayBadge": "YOUR LAST APOLOGY",
   "lockoutReplayTitle": "You already apologized for trying to open {appName}.",

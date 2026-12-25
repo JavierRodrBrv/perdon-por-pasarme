@@ -78,8 +78,28 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
     _router = AppRouter.create(cloudConnected: cloudConnected);
   }
 
+  bool get _isLockoutRouteOpen => _router.routerDelegate.currentConfiguration.matches
+      .any((match) => match.matchedLocation == RoutePaths.lockout);
+
+  /// Leaving the app must not keep a stale lockout screen on top of the stack:
+  /// the next attempt always re-enters cleanly through the lockout intent.
+  void _dismissStaleLockoutRoute() {
+    final phase = _apologyRecorderBloc.state.phase;
+    final isCapturing = phase == ApologyRecorderPhase.preparing ||
+        phase == ApologyRecorderPhase.recording ||
+        phase == ApologyRecorderPhase.saving;
+    if (!_isLockoutRouteOpen || isCapturing) {
+      return;
+    }
+    _apologyRecorderBloc.add(const ApologyRecorderReset());
+    _router.go(RoutePaths.control);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _dismissStaleLockoutRoute();
+    }
     if (state == AppLifecycleState.resumed) {
       _permissionsBloc.add(const PermissionsStatusRequested());
       _appRulesBloc
@@ -123,12 +143,7 @@ final class _PerdonPorPasarmeAppState extends State<PerdonPorPasarmeApp>
             setState(() => _showSplash = false);
           }
           _appRulesBloc.add(const AppRulesLockoutHandled());
-          final isLockoutAlreadyOpen = _router
-              .routerDelegate
-              .currentConfiguration
-              .matches
-              .any((match) => match.matchedLocation == RoutePaths.lockout);
-          if (!isLockoutAlreadyOpen) {
+          if (!_isLockoutRouteOpen) {
             _router.push(RoutePaths.lockout, extra: trigger);
           }
         },

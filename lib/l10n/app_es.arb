@@ -120,6 +120,7 @@
   "lockoutSavingStatus": "Guardando disculpa…",
   "lockoutDoneStatus": "Disculpa guardada.",
   "lockoutReturnAction": "Volver a Perdón por pasarme",
+  "lockoutExitHomeAction": "Salir al inicio",
   "lockoutCameraUnavailable": "Cámara no disponible en este dispositivo; grabando registro de recaída.",
   "lockoutReplayBadge": "TU ÚLTIMA DISCULPA",
   "lockoutReplayTitle": "Ya pediste perdón por intentar abrir {appName}.",

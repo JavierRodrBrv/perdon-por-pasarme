@@ -179,6 +179,10 @@ class MainActivity : FlutterActivity() {
                 result.success(MonitorForegroundService.start(applicationContext))
             }
 
+            "exitToHome" -> {
+                result.success(exitToHome())
+            }
+
             "getDeviceId" -> {
                 result.success(computeStableDeviceHash())
             }
@@ -458,6 +462,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun exitToHome(): Boolean {
+        return try {
+            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(homeIntent)
+            true
+        } catch (_: Throwable) {
+            moveTaskToBack(true)
+        }
+    }
+
     private fun computeStableDeviceHash(): String? {
         return try {
             val androidId = Settings.Secure.getString(
@@ -583,7 +600,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val METHOD_CHANNEL = "com.perdonporpasarme/blocker"
         private const val EVENT_CHANNEL = "com.perdonporpasarme/lockout_events"
-        private const val LOCKOUT_INTENT_DEBOUNCE_MS = 3_500L
+        // Short debounce absorbs rapid duplicate lockout intents without dropping
+        // a legitimate new attempt when the user re-opens a blocked app.
+        private const val LOCKOUT_INTENT_DEBOUNCE_MS = 1_000L
         private const val REQUEST_POST_NOTIFICATIONS = 4301
     }
 }

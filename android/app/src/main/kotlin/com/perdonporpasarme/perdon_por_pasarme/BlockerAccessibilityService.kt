@@ -36,55 +36,77 @@ class BlockerAccessibilityService : AccessibilityService() {
 
         if (isSystemOverlayPackage(pkg)) return
 
+        // Our own shield window must never dismiss itself nor count as "app in foreground".
+        if (pkg == packageName && isOwnOverlayWindowEvent(event)) return
+
         if (pkg != currentForegroundPackage) {
             currentForegroundPackage = pkg
             currentForegroundSinceMs = System.currentTimeMillis()
         }
 
         if (pkg == packageName) {
+            // MainActivity is really in front now: safe to remove the shield.
             BlockerOverlayManager.dismiss(this)
             return
         }
-        if (isLauncherPackage(pkg)) return
-
-        val now = System.currentTimeMillis()
-        val lockedRule = BlockerPreferences.findActiveLockout(this, pkg, now) ?: return
-
-        // 1. Cover the blocked app immediately on frame 1 with the native overlay shield.
-        BlockerOverlayManager.show(
-            context = this,
-            packageName = lockedRule.packageName,
-            appLabel = lockedRule.appLabel,
-            lockedUntilEpochMs = lockedRule.lockedUntilEpochMs ?: now,
-            isQuotaReachedNotice = false,
-            onDismissToHome = {
-                try {
-                    performGlobalAction(GLOBAL_ACTION_HOME)
-                } catch (_: Throwable) {
-                    // Ignore home action errors.
-                }
-            }
-        )
-
-        // 2. Always expel immediately to Home on every attempt so the user can never enter.
-        try {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-        } catch (_: Throwable) {
-            // Proceed to launch lockout activity even if global action fails.
-        }
-        currentForegroundPackage = null
-        currentForegroundSinceMs = 0L
-
-        if (!markLockoutDispatchedIfAllowed(pkg, now)) {
+        if (isLauncherPackage(pkg)) {
+            // User reached Home / Recents (system nav or "Salir al inicio").
+            BlockerOverlayManager.dismiss(this)
             return
         }
 
-        launchLockoutActivity(
+        val now = System.currentTimeMillis()
+        val lockedRule = BlockerPreferences.findActiveLockout(this, pkg, now)
+        if (lockedRule == null) {
+            // Switched to an unlocked app (e.g. from Recents) while the shield was up.
+            BlockerOverlayManager.dismiss(this)
+            return
+        }
+
+        enforceLockout(
             packageName = lockedRule.packageName,
             appLabel = lockedRule.appLabel,
             lockedUntilEpochMs = lockedRule.lockedUntilEpochMs ?: now,
             isQuotaReachedNotice = false
         )
+    }
+
+    /**
+     * Direct lockout enforcement:
+     * Expels the user from the blocked app to Home and immediately launches Perdón por pasarme
+     * into the lockout / apology flow (no intermediate native overlay modal).
+     */
+    private fun enforceLockout(
+        packageName: String,
+        appLabel: String,
+        lockedUntilEpochMs: Long,
+        isQuotaReachedNotice: Boolean
+    ) {
+        goHome()
+        currentForegroundPackage = null
+        currentForegroundSinceMs = 0L
+        if (!markLockoutDispatchedIfAllowed(packageName)) return
+        launchLockoutActivity(
+            packageName = packageName,
+            appLabel = appLabel,
+            lockedUntilEpochMs = lockedUntilEpochMs,
+            isQuotaReachedNotice = isQuotaReachedNotice
+        )
+    }
+
+    private fun goHome() {
+        try {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        } catch (_: Throwable) {
+            // Ignore home action errors.
+        }
+    }
+
+    private fun isOwnOverlayWindowEvent(event: AccessibilityEvent): Boolean {
+        val cls = event.className?.toString().orEmpty()
+        return cls.startsWith("android.widget.") ||
+            cls.startsWith("android.view.") ||
+            cls.contains("BlockerOverlay")
     }
 
     override fun onInterrupt() {
@@ -98,47 +120,6 @@ class BlockerAccessibilityService : AccessibilityService() {
             instance = null
         }
         super.onDestroy()
-    }
-
-    private fun expelAndLaunchLockout(
-        packageName: String,
-        appLabel: String,
-        lockedUntilEpochMs: Long,
-        isQuotaReachedNotice: Boolean = false
-    ) {
-        if (currentForegroundPackage == this.packageName) {
-            return
-        }
-        currentForegroundPackage = null
-        currentForegroundSinceMs = 0L
-
-        BlockerOverlayManager.show(
-            context = this,
-            packageName = packageName,
-            appLabel = appLabel,
-            lockedUntilEpochMs = lockedUntilEpochMs,
-            isQuotaReachedNotice = isQuotaReachedNotice,
-            onDismissToHome = {
-                try {
-                    performGlobalAction(GLOBAL_ACTION_HOME)
-                } catch (_: Throwable) {
-                    // Ignore home action errors.
-                }
-            }
-        )
-
-        try {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-        } catch (_: Throwable) {
-            // Proceed to launch lockout activity even if global action fails.
-        }
-
-        launchLockoutActivity(
-            packageName = packageName,
-            appLabel = appLabel,
-            lockedUntilEpochMs = lockedUntilEpochMs,
-            isQuotaReachedNotice = isQuotaReachedNotice
-        )
     }
 
     private fun launchLockoutActivity(
@@ -270,14 +251,11 @@ class BlockerAccessibilityService : AccessibilityService() {
             lockedUntilEpochMs: Long,
             isQuotaReachedNotice: Boolean = false
         ) {
-            if (!markLockoutDispatchedIfAllowed(packageName)) {
-                return
-            }
-
             val activeService = instance
             if (activeService != null) {
                 activeService.mainHandler.post {
-                    activeService.expelAndLaunchLockout(
+                    if (currentForegroundPackage == activeService.packageName) return@post
+                    activeService.enforceLockout(
                         packageName = packageName,
                         appLabel = appLabel,
                         lockedUntilEpochMs = lockedUntilEpochMs,
@@ -287,13 +265,10 @@ class BlockerAccessibilityService : AccessibilityService() {
                 return
             }
 
-            BlockerOverlayManager.show(
-                context = context,
-                packageName = packageName,
-                appLabel = appLabel,
-                lockedUntilEpochMs = lockedUntilEpochMs,
-                isQuotaReachedNotice = isQuotaReachedNotice
-            )
+            // AccessibilityService not connected: launch Perdón por pasarme directly.
+            if (!markLockoutDispatchedIfAllowed(packageName)) {
+                return
+            }
 
             BlockerOverlayManager.launchLockoutActivityCompat(
                 context = context,

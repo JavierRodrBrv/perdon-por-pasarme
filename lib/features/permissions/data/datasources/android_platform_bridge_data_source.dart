@@ -24,6 +24,8 @@ abstract interface class AndroidPlatformBridgeDataSource {
 
   Future<bool> startMonitoringService();
 
+  Future<bool> exitToHome();
+
   Future<String?> getDeviceId();
 
   Future<bool> shareApologyVideo({
@@ -335,6 +337,18 @@ final class AndroidPlatformBridgeDataSourceImpl
         error.message ?? 'Failed to save apology video to device',
         code: error.code,
       );
+    }
+  }
+
+  @override
+  Future<bool> exitToHome() async {
+    try {
+      final exited = await _methodChannel.invokeMethod<bool>('exitToHome');
+      return exited ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
     }
   }
 

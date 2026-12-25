@@ -3,6 +3,7 @@ package com.perdonporpasarme.perdon_por_pasarme
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -30,6 +31,9 @@ import kotlin.math.ceil
  */
 object BlockerOverlayManager {
 
+    private const val EXIT_DISMISS_DELAY_MS = 600L
+    private const val CTA_SAFETY_TIMEOUT_MS = 3_000L
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val stateLock = Any()
 
@@ -38,6 +42,46 @@ object BlockerOverlayManager {
     private var currentBlockedPackage: String? = null
 
     fun isShowing(): Boolean = synchronized(stateLock) { overlayView != null }
+
+    fun isShowingFor(packageName: String): Boolean = synchronized(stateLock) {
+        overlayView != null && currentBlockedPackage == packageName
+    }
+
+    /**
+     * Shows the shield immediately when called on the main thread (no extra Handler hop), so it
+     * covers the blocked app as early as possible. Returns false only when the overlay cannot be
+     * drawn (missing SYSTEM_ALERT_WINDOW or WindowManager failure), so callers can fall back.
+     */
+    fun showNow(
+        context: Context,
+        packageName: String,
+        appLabel: String,
+        lockedUntilEpochMs: Long,
+        isQuotaReachedNotice: Boolean,
+        onDismissToHome: (() -> Unit)? = null
+    ): Boolean {
+        val appContext = context.applicationContext
+        if (!canDrawOverlays(appContext)) return false
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return showOnMainThread(
+                context = appContext,
+                packageName = packageName,
+                appLabel = appLabel,
+                lockedUntilEpochMs = lockedUntilEpochMs,
+                isQuotaReachedNotice = isQuotaReachedNotice,
+                onDismissToHome = onDismissToHome
+            )
+        }
+        show(
+            context = appContext,
+            packageName = packageName,
+            appLabel = appLabel,
+            lockedUntilEpochMs = lockedUntilEpochMs,
+            isQuotaReachedNotice = isQuotaReachedNotice,
+            onDismissToHome = onDismissToHome
+        )
+        return true
+    }
 
     fun show(
         context: Context,
@@ -128,14 +172,15 @@ object BlockerOverlayManager {
         lockedUntilEpochMs: Long,
         isQuotaReachedNotice: Boolean,
         onDismissToHome: (() -> Unit)?
-    ) {
+    ): Boolean {
         synchronized(stateLock) {
             if (overlayView != null && currentBlockedPackage == packageName) {
-                return
+                return true
             }
             dismissLocked(context)
 
-            val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                ?: return false
             val view = buildShieldView(
                 context = context,
                 packageName = packageName,
@@ -169,11 +214,39 @@ object BlockerOverlayManager {
                 overlayView = view
                 activeWindowManager = wm
                 currentBlockedPackage = packageName
+                return true
             } catch (_: Throwable) {
                 overlayView = null
                 activeWindowManager = null
                 currentBlockedPackage = null
+                return false
             }
+        }
+    }
+
+    /**
+     * Leaves the blocked app safely: Home first, shield removed afterwards. The launcher
+     * accessibility event normally dismisses it; the delayed dismiss is only a safety net so the
+     * blocked app is never revealed during the Home transition.
+     */
+    private fun exitToHome(context: Context, onDismissToHome: (() -> Unit)?) {
+        if (onDismissToHome != null) {
+            onDismissToHome()
+        } else {
+            launchHomeIntent(context)
+        }
+        mainHandler.postDelayed({ dismiss(context) }, EXIT_DISMISS_DELAY_MS)
+    }
+
+    private fun launchHomeIntent(context: Context) {
+        try {
+            val home = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(home)
+        } catch (_: Throwable) {
+            // Ignore: the overlay stays until the user navigates away.
         }
     }
 
@@ -216,8 +289,7 @@ object BlockerOverlayManager {
         val root = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
                 if (event?.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    onDismissToHome?.invoke()
-                    dismiss(context)
+                    exitToHome(context, onDismissToHome)
                     return true
                 }
                 return super.dispatchKeyEvent(event)
@@ -338,14 +410,21 @@ object BlockerOverlayManager {
                 setColor(Color.parseColor("#F5F5F7"))
             }
             setOnClickListener {
-                launchLockoutActivityCompat(
+                val launched = launchLockoutActivityCompat(
                     context = context,
                     packageName = packageName,
                     appLabel = appLabel,
                     lockedUntilEpochMs = lockedUntilEpochMs,
                     isQuotaReachedNotice = isQuotaReachedNotice
                 )
-                mainHandler.postDelayed({ dismiss(context) }, 350L)
+                if (!launched) return@setOnClickListener
+                // The shield is removed by MainActivity.onResume / its accessibility event, i.e.
+                // only once the app is really in front. Safety net if the launch never shows up.
+                mainHandler.postDelayed({
+                    if (isShowingFor(packageName)) {
+                        exitToHome(context, onDismissToHome)
+                    }
+                }, CTA_SAFETY_TIMEOUT_MS)
             }
         }
         card.addView(
@@ -369,8 +448,7 @@ object BlockerOverlayManager {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                onDismissToHome?.invoke()
-                dismiss(context)
+                exitToHome(context, onDismissToHome)
             }
         }
         card.addView(

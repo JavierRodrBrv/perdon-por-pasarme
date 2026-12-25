@@ -21,6 +21,7 @@ import 'package:perdon_por_pasarme/features/apology_recorder/domain/entities/apo
 import 'package:perdon_por_pasarme/features/apology_recorder/domain/usecases/get_apology_records_usecase.dart';
 import 'package:perdon_por_pasarme/features/apology_recorder/presentation/bloc/apology_recorder_bloc.dart';
 import 'package:perdon_por_pasarme/features/app_rules/domain/entities/lockout_trigger.dart';
+import 'package:perdon_por_pasarme/features/permissions/data/datasources/android_platform_bridge_data_source.dart';
 import 'package:perdon_por_pasarme/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -52,6 +53,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
   bool _isReplayMode = false;
   bool _replayReady = false;
   bool _replayAcknowledged = false;
+  bool _exitingToHome = false;
 
   @override
   void initState() {
@@ -131,17 +133,36 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     try {
       final controller = VideoPlayerController.file(file);
       await controller.initialize();
-      await controller.setLooping(true);
+      await controller.setLooping(false);
       if (!mounted) {
         await controller.dispose();
         return;
       }
+      controller.addListener(_onReplayVideoTick);
       setState(() {
         _replayController = controller;
         _replayReady = true;
       });
     } catch (_) {
       // Fallback UI shown cleanly if local file cannot be decoded.
+    }
+  }
+
+  void _onReplayVideoTick() {
+    final controller = _replayController;
+    if (controller == null ||
+        !_replayAcknowledged ||
+        _exitingToHome ||
+        !mounted) {
+      return;
+    }
+    final value = controller.value;
+    if (!value.isInitialized || value.duration <= Duration.zero) {
+      return;
+    }
+    if (!value.isPlaying &&
+        value.position >= value.duration - const Duration(milliseconds: 150)) {
+      unawaited(_handleExitToHome(context));
     }
   }
 
@@ -324,6 +345,7 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
     }
     final replay = _replayController;
     if (replay != null) {
+      replay.removeListener(_onReplayVideoTick);
       unawaited(replay.dispose());
     }
     super.dispose();
@@ -743,9 +765,9 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                                 horizontal: AppTokens.space20,
                                 vertical: AppTokens.space12,
                               ),
-                              onTap: () => _handleReturn(context),
+                              onTap: () => unawaited(_handleExitToHome(context)),
                               child: Text(
-                                l10n.lockoutReturnAction,
+                                l10n.lockoutExitHomeAction,
                                 textAlign: TextAlign.center,
                                 style: textTheme.labelLarge?.copyWith(
                                   color: AppColors.darkTextPrimary,
@@ -763,6 +785,25 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
         ),
       ),
     );
+  }
+
+  Future<void> _handleExitToHome(BuildContext context) async {
+    if (_exitingToHome || !mounted) {
+      return;
+    }
+    _exitingToHome = true;
+    final replay = _replayController;
+    if (replay != null && replay.value.isPlaying) {
+      unawaited(replay.pause());
+    }
+    if (sl.isRegistered<AndroidPlatformBridgeDataSource>()) {
+      await sl<AndroidPlatformBridgeDataSource>().exitToHome();
+    }
+    if (!context.mounted) {
+      return;
+    }
+    context.read<ApologyRecorderBloc>().add(const ApologyRecorderReset());
+    context.go(RoutePaths.control);
   }
 
   void _handleReturn(BuildContext context) {

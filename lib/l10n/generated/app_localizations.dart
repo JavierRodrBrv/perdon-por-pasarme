@@ -386,6 +386,12 @@ abstract class AppLocalizations {
   /// **'Volver a Perdón por pasarme'**
   String get lockoutReturnAction;
 
+  /// No description provided for @lockoutExitHomeAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir al inicio'**
+  String get lockoutExitHomeAction;
+
   /// No description provided for @lockoutCameraUnavailable.
   ///
   /// In es, this message translates to:

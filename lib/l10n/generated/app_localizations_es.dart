@@ -229,6 +229,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lockoutReturnAction => 'Volver a Perdón por pasarme';
 
   @override
+  String get lockoutExitHomeAction => 'Salir al inicio';
+
+  @override
   String get lockoutCameraUnavailable =>
       'Cámara no disponible en este dispositivo; grabando registro de recaída.';
 

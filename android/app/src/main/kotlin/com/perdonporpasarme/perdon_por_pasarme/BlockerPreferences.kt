@@ -30,7 +30,15 @@ object BlockerPreferences {
     const val GRACE_PERIOD_MINUTES = 1
     const val GRACE_PERIOD_MS = 60_000L
 
+    private const val RULES_CACHE_MAX_AGE_MS = 3_000L
+
     private val lock = Any()
+
+    // In-memory rules cache so the AccessibilityService can decide on frame 1 without disk I/O.
+    // Invalidated by file stamp (cross-process writes from MainActivity) and a short max age.
+    private var cachedRules: List<NativeBlockRule>? = null
+    private var cachedRulesStamp: String? = null
+    private var cachedRulesAtMs: Long = 0L
 
     private fun rulesFile(context: Context): File =
         File(context.applicationContext.filesDir, RULES_FILE_NAME)
@@ -137,6 +145,7 @@ object BlockerPreferences {
                     array.put(obj)
                 }
                 val json = array.toString()
+                cachedRules = null
                 val target = rulesFile(context)
                 val temp = File(target.parentFile, "$RULES_FILE_NAME.tmp")
                 temp.writeText(json, Charsets.UTF_8)
@@ -154,6 +163,15 @@ object BlockerPreferences {
         synchronized(lock) {
             return try {
                 val file = rulesFile(context)
+                val nowMs = System.currentTimeMillis()
+                val stamp = if (file.exists()) "${file.lastModified()}:${file.length()}" else "none"
+                val cached = cachedRules
+                if (cached != null &&
+                    stamp == cachedRulesStamp &&
+                    (nowMs - cachedRulesAtMs) < RULES_CACHE_MAX_AGE_MS
+                ) {
+                    return cached
+                }
                 val raw = if (file.exists()) {
                     file.readText(Charsets.UTF_8)
                 } else {
@@ -186,6 +204,9 @@ object BlockerPreferences {
                         )
                     )
                 }
+                cachedRules = result
+                cachedRulesStamp = stamp
+                cachedRulesAtMs = nowMs
                 result
             } catch (_: Throwable) {
                 emptyList()
