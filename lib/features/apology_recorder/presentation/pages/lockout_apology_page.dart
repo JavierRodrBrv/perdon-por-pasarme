@@ -513,7 +513,9 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                             l10n.lockoutQuotaBody(displayDays),
                             textAlign: TextAlign.center,
                             style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.darkTextSecondary,
+                              color: AppColors.darkTextPrimary.withValues(
+                                alpha: 0.88,
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppTokens.space24),
@@ -676,7 +678,9 @@ final class _LockoutApologyPageState extends State<LockoutApologyPage>
                                     displayDays,
                                   ),
                                   style: textTheme.labelLarge?.copyWith(
-                                    color: AppColors.darkTextSecondary,
+                                    color: AppColors.darkTextPrimary.withValues(
+                                      alpha: 0.90,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: AppTokens.space8),
@@ -1019,7 +1023,7 @@ final class _BottomConfessionalCard extends StatelessWidget {
                   statusMessage,
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.darkTextSecondary,
+                    color: AppColors.darkTextPrimary.withValues(alpha: 0.88),
                   ),
                 ),
               ),

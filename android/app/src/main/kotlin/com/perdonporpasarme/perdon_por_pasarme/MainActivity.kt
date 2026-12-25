@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MonitorForegroundService.dismissOverlay(this)
         extractLockoutPayload(intent)?.let { payload ->
             val pkg = payload["packageName"] as? String
             lastDeliveredLockoutPkg = pkg
@@ -48,6 +49,11 @@ class MainActivity : FlutterActivity() {
             clearLockoutExtras(intent)
         }
         requestNotificationPermissionIfNeeded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        MonitorForegroundService.dismissOverlay(this)
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -65,6 +71,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        MonitorForegroundService.dismissOverlay(this)
         setIntent(intent)
         val payload = extractLockoutPayload(intent) ?: return
         clearLockoutExtras(intent)

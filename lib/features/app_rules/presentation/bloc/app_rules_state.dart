@@ -65,6 +65,10 @@ final class AppRulesState extends Equatable {
     return until != null && now.isBefore(until);
   }
 
+  bool isDraftEditLockedAt(DateTime now) =>
+      isDraftLockedAt(now) ||
+      (editingExistingRule && draftUsedTodayMinutes > 0);
+
   MonitoredAppRule toDraftRule() {
     return MonitoredAppRule(
       packageName: draftPackageName ?? '',

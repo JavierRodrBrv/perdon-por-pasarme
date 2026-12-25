@@ -57,14 +57,17 @@ final class AppRulesRepositoryImpl implements AppRulesRepository {
       final now = _now();
       final existingRules = await _localDataSource.getRules();
       for (final existing in existingRules) {
-        if (existing.packageName == rule.packageName &&
-            existing.lockedUntil != null &&
-            now.isBefore(existing.lockedUntil!)) {
-          return const Err<MonitoredAppRule, Failure>(
-            LockoutActiveFailure(
-              'Cannot modify an app rule while a lockout is active',
-            ),
-          );
+        if (existing.packageName == rule.packageName) {
+          final hasActiveLock =
+              existing.lockedUntil != null &&
+              now.isBefore(existing.lockedUntil!);
+          if (hasActiveLock || existing.usedTodayMinutes > 0) {
+            return const Err<MonitoredAppRule, Failure>(
+              LockoutActiveFailure(
+                'Cannot modify an app rule while a lockout or daily usage is active',
+              ),
+            );
+          }
         }
       }
 

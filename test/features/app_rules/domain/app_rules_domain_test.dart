@@ -182,6 +182,7 @@ void main() {
 
     test('deletes rule when lockout is expired or absent', () async {
       final expiredRule = buildRule(
+        usedTodayMinutes: 0,
         lockedUntil: fixedNow.subtract(const Duration(seconds: 5)),
       );
       when(() => repository.getRules()).thenAnswer(
@@ -196,6 +197,20 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       verify(() => repository.deleteRule(expiredRule.packageName)).called(1);
+    });
+
+    test('blocks deletion when app already has daily usage today (> 0 min)', () async {
+      final usedRule = buildRule(usedTodayMinutes: 1);
+      when(() => repository.getRules()).thenAnswer(
+        (_) async => Success<List<MonitoredAppRule>, Failure>([usedRule]),
+      );
+      final useCase = DeleteAppRuleUseCase(repository, now: () => fixedNow);
+
+      final result = await useCase(usedRule.packageName);
+
+      expect(result.isErr, isTrue);
+      expect(result.failureOrNull, isA<LockoutActiveFailure>());
+      verifyNever(() => repository.deleteRule(any()));
     });
 
     test('propagates failure when repository.getRules fails', () async {

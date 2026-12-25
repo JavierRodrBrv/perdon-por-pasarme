@@ -116,7 +116,11 @@ final class _InstalledAppPickerSheetState
 
                       final now = DateTime.now();
                       final lockedPackages = state.rules
-                          .where((rule) => rule.isLockedAt(now))
+                          .where(
+                            (rule) =>
+                                rule.isLockedAt(now) ||
+                                rule.usedTodayMinutes > 0,
+                          )
                           .map((rule) => rule.packageName)
                           .toSet();
                       final availableApps = state.installedApps

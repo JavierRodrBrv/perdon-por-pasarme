@@ -37,6 +37,7 @@
   "ruleDeleteAction": "Delete rule",
   "ruleSimulateLockoutAction": "Test lockout & camera (10s)",
   "ruleLockedCannotDelete": "This app is currently locked. You cannot edit or remove the rule until the punishment ends.",
+  "ruleUsedTodayLocked": "You already used this app today. You cannot edit or remove the rule until midnight (00:00).",
   "lockoutHeaderBlocked": "{appName} locked",
   "lockoutCannotAccess": "You cannot access {appName} for {days, plural, =1{1 day} other{{days} days}}.",
   "lockoutRecLabel": "REC",

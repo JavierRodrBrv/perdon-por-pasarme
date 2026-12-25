@@ -41,12 +41,32 @@ class BlockerAccessibilityService : AccessibilityService() {
             currentForegroundSinceMs = System.currentTimeMillis()
         }
 
-        if (pkg == packageName || isLauncherPackage(pkg)) return
+        if (pkg == packageName) {
+            BlockerOverlayManager.dismiss(this)
+            return
+        }
+        if (isLauncherPackage(pkg)) return
 
         val now = System.currentTimeMillis()
         val lockedRule = BlockerPreferences.findActiveLockout(this, pkg, now) ?: return
 
-        // Always expel immediately to Home on every attempt so the user can never enter.
+        // 1. Cover the blocked app immediately on frame 1 with the native overlay shield.
+        BlockerOverlayManager.show(
+            context = this,
+            packageName = lockedRule.packageName,
+            appLabel = lockedRule.appLabel,
+            lockedUntilEpochMs = lockedRule.lockedUntilEpochMs ?: now,
+            isQuotaReachedNotice = false,
+            onDismissToHome = {
+                try {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                } catch (_: Throwable) {
+                    // Ignore home action errors.
+                }
+            }
+        )
+
+        // 2. Always expel immediately to Home on every attempt so the user can never enter.
         try {
             performGlobalAction(GLOBAL_ACTION_HOME)
         } catch (_: Throwable) {
@@ -72,6 +92,7 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        BlockerOverlayManager.dismiss(this)
         isServiceRunning = false
         if (instance === this) {
             instance = null
@@ -90,6 +111,22 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
         currentForegroundPackage = null
         currentForegroundSinceMs = 0L
+
+        BlockerOverlayManager.show(
+            context = this,
+            packageName = packageName,
+            appLabel = appLabel,
+            lockedUntilEpochMs = lockedUntilEpochMs,
+            isQuotaReachedNotice = isQuotaReachedNotice,
+            onDismissToHome = {
+                try {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                } catch (_: Throwable) {
+                    // Ignore home action errors.
+                }
+            }
+        )
+
         try {
             performGlobalAction(GLOBAL_ACTION_HOME)
         } catch (_: Throwable) {
@@ -110,20 +147,14 @@ class BlockerAccessibilityService : AccessibilityService() {
         lockedUntilEpochMs: Long,
         isQuotaReachedNotice: Boolean
     ) {
-        val lockoutIntent = BlockerPreferences.buildLockoutIntent(
-            context = this,
-            packageName = packageName,
-            appLabel = appLabel,
-            lockedUntilEpochMs = lockedUntilEpochMs,
-            isQuotaReachedNotice = isQuotaReachedNotice
-        )
-
         mainHandler.postDelayed({
-            try {
-                startActivity(lockoutIntent)
-            } catch (_: Throwable) {
-                // Swallow ActivityNotFound / background restrictions safely.
-            }
+            BlockerOverlayManager.launchLockoutActivityCompat(
+                context = this,
+                packageName = packageName,
+                appLabel = appLabel,
+                lockedUntilEpochMs = lockedUntilEpochMs,
+                isQuotaReachedNotice = isQuotaReachedNotice
+            )
         }, HOME_TRANSITION_DELAY_MS)
     }
 
@@ -256,18 +287,21 @@ class BlockerAccessibilityService : AccessibilityService() {
                 return
             }
 
-            try {
-                val intent = BlockerPreferences.buildLockoutIntent(
-                    context = context,
-                    packageName = packageName,
-                    appLabel = appLabel,
-                    lockedUntilEpochMs = lockedUntilEpochMs,
-                    isQuotaReachedNotice = isQuotaReachedNotice
-                )
-                context.applicationContext.startActivity(intent)
-            } catch (_: Throwable) {
-                // Safe fallback if background activity launch is restricted without accessibility.
-            }
+            BlockerOverlayManager.show(
+                context = context,
+                packageName = packageName,
+                appLabel = appLabel,
+                lockedUntilEpochMs = lockedUntilEpochMs,
+                isQuotaReachedNotice = isQuotaReachedNotice
+            )
+
+            BlockerOverlayManager.launchLockoutActivityCompat(
+                context = context,
+                packageName = packageName,
+                appLabel = appLabel,
+                lockedUntilEpochMs = lockedUntilEpochMs,
+                isQuotaReachedNotice = isQuotaReachedNotice
+            )
         }
     }
 }

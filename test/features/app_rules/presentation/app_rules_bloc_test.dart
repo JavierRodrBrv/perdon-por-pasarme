@@ -150,7 +150,9 @@ void main() {
       'deletes unlocked rule and emits deleted feedback',
       build: () {
         when(() => repository.getRules()).thenAnswer(
-          (_) async => Success<List<MonitoredAppRule>, Failure>([buildRule()]),
+          (_) async => Success<List<MonitoredAppRule>, Failure>([
+            buildRule(usedTodayMinutes: 0),
+          ]),
         );
         when(() => repository.deleteRule('com.instagram.android')).thenAnswer(
           (_) async => const Success<void, Failure>(null),
@@ -159,7 +161,7 @@ void main() {
       },
       seed: () => AppRulesState(
         status: AppRulesStatus.loaded,
-        rules: [buildRule()],
+        rules: [buildRule(usedTodayMinutes: 0)],
         draftPackageName: 'com.instagram.android',
         draftAppLabel: 'Instagram',
         editingExistingRule: true,

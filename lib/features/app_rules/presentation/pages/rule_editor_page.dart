@@ -68,6 +68,7 @@ final class RuleEditorPage extends StatelessWidget {
                 builder: (context, state) {
                   final now = DateTime.now();
                   final isLocked = state.isDraftLockedAt(now);
+                  final isEditLocked = state.isDraftEditLockedAt(now);
                   final isSaving = state.status == AppRulesStatus.saving;
                   final displayMinutes = state.draftDailyLimitMinutes.clamp(
                     _sliderMinMinutes,
@@ -120,7 +121,7 @@ final class RuleEditorPage extends StatelessWidget {
                                 state.draftPackageName,
                               ),
                               enabled: !state.editingExistingRule,
-                              isLocked: isLocked,
+                              isLocked: isEditLocked,
                               onTap: state.editingExistingRule
                                   ? null
                                   : () async {
@@ -151,7 +152,7 @@ final class RuleEditorPage extends StatelessWidget {
                               endCaption: l10n.ruleDailyLimitValue(
                                 _sliderMaxMinutes,
                               ),
-                              onChanged: isLocked
+                              onChanged: isEditLocked
                                   ? null
                                   : (rawValue) => context
                                         .read<AppRulesBloc>()
@@ -175,7 +176,7 @@ final class RuleEditorPage extends StatelessWidget {
                               endCaption: l10n.rulePunishmentDaysValue(
                                 _sliderMaxDays,
                               ),
-                              onChanged: isLocked
+                              onChanged: isEditLocked
                                   ? null
                                   : (rawValue) => context
                                         .read<AppRulesBloc>()
@@ -196,7 +197,7 @@ final class RuleEditorPage extends StatelessWidget {
                             ),
                             const SizedBox(height: AppTokens.space20),
                             FilledButton(
-                              onPressed: (isSaving || isLocked)
+                              onPressed: (isSaving || isEditLocked)
                                   ? null
                                   : () => _onSavePressed(context, state),
                               child: isSaving
@@ -213,7 +214,7 @@ final class RuleEditorPage extends StatelessWidget {
                             if (state.editingExistingRule &&
                                 state.draftPackageName != null) ...[
                               const SizedBox(height: AppTokens.space12),
-                              if (isLocked)
+                              if (isEditLocked)
                                 LiquidGlassContainer(
                                   borderRadius: AppTokens.radiusMd,
                                   padding: const EdgeInsets.all(
@@ -224,14 +225,20 @@ final class RuleEditorPage extends StatelessWidget {
                                       Icon(
                                         Icons.lock_outline_rounded,
                                         size: AppTokens.iconSm,
-                                        color: palette.vermilionRec,
+                                        color: isLocked
+                                            ? palette.vermilionRec
+                                            : palette.amberWarning,
                                       ),
                                       const SizedBox(width: AppTokens.space12),
                                       Expanded(
                                         child: Text(
-                                          l10n.ruleLockedCannotDelete,
+                                          isLocked
+                                              ? l10n.ruleLockedCannotDelete
+                                              : l10n.ruleUsedTodayLocked,
                                           style: textTheme.bodyMedium?.copyWith(
-                                            color: palette.vermilionText,
+                                            color: isLocked
+                                                ? palette.vermilionText
+                                                : palette.amberText,
                                           ),
                                         ),
                                       ),

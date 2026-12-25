@@ -182,6 +182,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This app is currently locked. You cannot edit or remove the rule until the punishment ends.';
 
   @override
+  String get ruleUsedTodayLocked =>
+      'You already used this app today. You cannot edit or remove the rule until midnight (00:00).';
+
+  @override
   String lockoutHeaderBlocked(String appName) {
     return '$appName locked';
   }

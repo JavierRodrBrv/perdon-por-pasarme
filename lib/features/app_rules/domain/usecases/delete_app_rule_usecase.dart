@@ -40,9 +40,10 @@ final class DeleteAppRuleUseCase implements UseCase<void, String> {
   ) {
     final now = _now();
     for (final rule in rules) {
-      if (rule.packageName == packageName && rule.isLockedAt(now)) {
+      if (rule.packageName == packageName &&
+          (rule.isLockedAt(now) || rule.usedTodayMinutes > 0)) {
         return LockoutActiveFailure(
-          'Cannot delete rule for ${rule.appLabel} while lockout is active',
+          'Cannot delete rule for ${rule.appLabel} while lockout or daily usage is active',
         );
       }
     }

@@ -320,6 +320,12 @@ abstract class AppLocalizations {
   /// **'Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.'**
   String get ruleLockedCannotDelete;
 
+  /// No description provided for @ruleUsedTodayLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya has usado esta app hoy. No puedes modificar ni eliminar la regla hasta las 00:00.'**
+  String get ruleUsedTodayLocked;
+
   /// No description provided for @lockoutHeaderBlocked.
   ///
   /// In es, this message translates to:

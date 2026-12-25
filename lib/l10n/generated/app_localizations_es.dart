@@ -183,6 +183,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.';
 
   @override
+  String get ruleUsedTodayLocked =>
+      'Ya has usado esta app hoy. No puedes modificar ni eliminar la regla hasta las 00:00.';
+
+  @override
   String lockoutHeaderBlocked(String appName) {
     return '$appName bloqueada';
   }

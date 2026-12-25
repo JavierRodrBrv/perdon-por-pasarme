@@ -32,7 +32,18 @@ class MonitorForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_DISMISS_OVERLAY) {
+            BlockerOverlayManager.dismiss(this)
+            if (isRunning) {
+                return START_STICKY
+            }
+            if (!BlockerPreferences.hasRules(this)) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
         if (intent?.action == ACTION_STOP) {
+            BlockerOverlayManager.dismiss(this)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -329,10 +340,23 @@ class MonitorForegroundService : Service() {
 
         const val ACTION_START = "com.perdonporpasarme.action.START_MONITOR"
         const val ACTION_STOP = "com.perdonporpasarme.action.STOP_MONITOR"
+        const val ACTION_DISMISS_OVERLAY = "com.perdonporpasarme.action.DISMISS_OVERLAY"
 
         @Volatile
         var isRunning: Boolean = false
             private set
+
+        fun dismissOverlay(context: Context) {
+            try {
+                val appContext = context.applicationContext
+                val intent = Intent(appContext, MonitorForegroundService::class.java).apply {
+                    action = ACTION_DISMISS_OVERLAY
+                }
+                appContext.startService(intent)
+            } catch (_: Throwable) {
+                // Ignore if background service start is restricted; AccessibilityService also dismisses.
+            }
+        }
 
         fun start(context: Context): Boolean {
             return try {

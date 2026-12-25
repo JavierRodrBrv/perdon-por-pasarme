@@ -11,4 +11,12 @@
     <string name="warning_notification_title">Límite alcanzado en %1$s</string>
     <string name="warning_notification_text">Te queda 1 minuto de margen. Si sigues usándola, se bloqueará durante %1$d días.</string>
     <string name="warning_notification_text_one_day">Te queda 1 minuto de margen. Si sigues usándola, se bloqueará durante 1 día.</string>
+    <string name="overlay_badge_locked">CASTIGO ACTIVO</string>
+    <string name="overlay_badge_quota">LÍMITE CUMPLIDO</string>
+    <string name="overlay_title_blocked">%1$s está bloqueada</string>
+    <string name="overlay_subtitle_days">No puedes usar esta aplicación hasta dentro de %1$d días.</string>
+    <string name="overlay_subtitle_one_day">No puedes usar esta aplicación hasta dentro de 1 día.</string>
+    <string name="overlay_cta_apology">Abrir Perdón por pasarme</string>
+    <string name="overlay_cta_quota">Ver aviso de límite</string>
+    <string name="overlay_cta_home">Salir al inicio</string>
 </resources>

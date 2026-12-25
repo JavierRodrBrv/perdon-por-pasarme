@@ -93,6 +93,7 @@
   "ruleDeleteAction": "Eliminar regla",
   "ruleSimulateLockoutAction": "Probar bloqueo y cámara (10s)",
   "ruleLockedCannotDelete": "Esta app está castigada. No puedes modificar ni eliminar la regla hasta que termine el bloqueo.",
+  "ruleUsedTodayLocked": "Ya has usado esta app hoy. No puedes modificar ni eliminar la regla hasta las 00:00.",
   "lockoutHeaderBlocked": "{appName} bloqueada",
   "@lockoutHeaderBlocked": {
     "placeholders": {
