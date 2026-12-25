@@ -74,7 +74,7 @@ lib/
 
 ### Estándares verificados
 - **Análisis estático:** `flutter analyze --fatal-infos --fatal-warnings` -> **0 issues** (`strict-casts`, `strict-inference`, `strict-raw-types`).
-- **Suite de tests:** **84 / 84 tests en verde** (unitarios, repositorios/datasources, `bloc_test` y widget tests en Porcelain Light y Obsidian Dark).
+- **Suite de tests:** **89 / 89 tests en verde** (unitarios, repositorios/datasources, `bloc_test`, actualizador OTA y widget tests en Porcelain Light y Obsidian Dark).
 - **Cobertura (`coverage/lcov.info`):** **88,13% global** (**92,40%** en lógica, dominio, datos y BLoCs).
 - **Seguridad cloud:** reglas `firestore.rules` validadas y desplegadas en el proyecto Firebase **`perdon-por-pasarme-jrb`** con aislamiento por usuario (`request.auth.uid`) y modelo `visibility` (`private` por defecto, `public` listo para futura red social).
 - **CI:** workflow automatizado en [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
@@ -107,3 +107,15 @@ flutter test --coverage
 # Compilar APK de pruebas para Android
 flutter build apk --debug
 ```
+
+---
+
+## Instalación por APK (Android 8.0 – Android 16)
+
+1. Descarga **`PerdonPorPasarme-v1.0.0.apk`** desde la sección [Releases](https://github.com/JavierRodrBrv/perdon-por-pasarme/releases/latest).
+2. **Si usas Android 15 o 16 y Google Play Protect bloquea la instalación:**
+   - Este aviso aparece porque la app declara el permiso de **Accesibilidad** (necesario para detectar y bloquear en tiempo real las apps castigadas) y se instala fuera de Play Store.
+   - Abre **Google Play Store → foto de perfil → Play Protect → ⚙ Ajustes** y desactiva temporalmente **«Analizar las apps con Play Protect»** solo durante la instalación; después puedes volver a activarlo.
+3. **Permisos dentro de la app:** concede **Acceso al tiempo de uso**, **Detección de apps bloqueadas (Accesibilidad)**, **Mostrar sobre otras apps**, **Actividad en segundo plano** y **Cámara/Micrófono**.
+   - Si en Android 13–16 Accesibilidad aparece como *«Ajuste restringido»*, entra en **Ajustes → Aplicaciones → Perdón por pasarme → menú `⋮` (arriba derecha) → «Permitir ajustes restringidos»**.
+4. **Actualizaciones futuras:** a partir de `v1.0.0`, la app avisa automáticamente cuando haya una nueva versión y la descarga e instala sin tener que volver a GitHub.
